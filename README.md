@@ -51,8 +51,8 @@ and `?role=player1&room=practice1`). That uses a separate room, so a practice ga
 **Live vs reveal:** the checkbox at the top decides whether the projector shows what players are
 typing and their answers as they lock in, or hides both until time's up. When an answer is shown,
 that player's diver sinks straight away with a score pop, a bubble trail and the depth counting up.
-Twilight Zone and deeper get a big banner and a flash, and The Abyss adds sparkles. The Chromebook
-only gets a splash of bubbles, never the score.
+The rarer half of the tiers get a big banner and a flash, and the rarest tier adds sparkles. The
+Chromebook only gets a splash of bubbles, never the score.
 
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
@@ -71,7 +71,11 @@ Open `js/questions.js`. Each prompt looks like this:
 },
 ```
 
-Tiers: `shallows` 10 · `reef` 15 · `openwater` 30 · `twilight` 60 · `midnight` 85 · `abyss` 100.
+`tier` is one of the keys on the left of `KSS_TIERS` in `js/config.js` (by default `shallows` 10 ·
+`reef` 15 · `openwater` 30 · `twilight` 60 · `midnight` 85 · `abyss` 100). To rename a tier or change
+its colour, edit only its `name` and `color` there: everything on screen follows. If you rename a
+key, change it in `KSS_TIER_ORDER` and in `questions.js` too. The host page shows a red box listing
+any answer whose tier key doesn't exist.
 Capitals, punctuation, accents, "the/a/an" and titles (Mr/Mrs/Ms/Dr/Coach) are ignored when matching.
 For staff, "Ms. Anderson" automatically also accepts "Anderson" and "Mrs Anderson".
 

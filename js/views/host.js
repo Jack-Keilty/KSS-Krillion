@@ -4,6 +4,29 @@ window.KSSViews.host = async function () {
   const N = Math.min(cfg.promptsPerGame, Q.length);
   const PLAYERS = ["p1", "p2"];
   const $ = (id) => document.getElementById(id);
+
+  // Check that config.js and questions.js agree on the tier keys, so a typo shows up
+  // here before the show and not as a crash mid-game.
+  const problems = [];
+  for (const k of ORDER) if (!TIERS[k]) problems.push(`KSS_TIER_ORDER lists "${k}", but KSS_TIERS has no tier called that.`);
+  for (const k of Object.keys(TIERS)) {
+    if (!ORDER.includes(k)) problems.push(`Tier "${k}" is in KSS_TIERS but missing from KSS_TIER_ORDER.`);
+    const t = TIERS[k];
+    if (!t || typeof t.name !== "string") problems.push(`Tier "${k}" needs a name.`);
+    if (!t || typeof t.points !== "number") problems.push(`Tier "${k}" needs points (a number).`);
+    if (!t || typeof t.color !== "string") problems.push(`Tier "${k}" needs a color, like "#3b82f6".`);
+  }
+  Q.forEach((q, i) => (q.answers || []).forEach((a) => {
+    if (!TIERS[a.tier]) problems.push(`questions.js, prompt ${i + 1} ("${q.prompt}"): "${a.answer}" uses tier "${a.tier}", which isn't in config.js.`);
+  }));
+  if (problems.length) {
+    const box = document.createElement("div");
+    box.className = "config-problems";
+    box.innerHTML = `<b>⚠️ Fix these before the show</b> (in <code>js/config.js</code> / <code>js/questions.js</code>):<ul>${
+      problems.slice(0, 20).map((m) => `<li>${esc(m)}</li>`).join("")}${problems.length > 20 ? `<li>…and ${problems.length - 20} more</li>` : ""}</ul>`;
+    document.querySelector(".host").prepend(box);
+  }
+
   const db = await kssConnect("host");
   $("mode").textContent = db.mode === "firebase" ? "· online (Firebase)"
     : KSS_SYNC === "peerjs" ? "· PeerJS (Chromebooks connect to this computer)"

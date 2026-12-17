@@ -93,7 +93,7 @@ window.KSSViews.projector = async function () {
   function celebrate(p, r) {
     const n = p === "p1" ? 1 : 2;
     const t = r && r.tier ? TIERS[r.tier] : null;
-    const color = t ? t.color : "#94a3b8";
+    const color = t ? t.color : "#94a3b8";   // grey for no match / no answer
     const pts = r ? r.points || 0 : 0;
 
     // score popping off the diver (rides down with it)
@@ -112,11 +112,12 @@ window.KSSViews.projector = async function () {
     if (!pts) return;
     bubbleTrail(p);
 
-    // big banner + flash for the rare tiers
+    // big banner + flash for the rarer half of the tiers; extra sparkle for the rarest
     const rank = KSS_TIER_ORDER.indexOf(r.tier);
-    if (rank >= 3) {
+    const top = r.tier === KSS_TIER_ORDER[KSS_TIER_ORDER.length - 1];
+    if (rank >= Math.floor(KSS_TIER_ORDER.length / 2)) {
       const banner = document.createElement("div");
-      banner.className = "fx-banner" + (r.tier === "abyss" ? " abyss" : "");
+      banner.className = "fx-banner" + (top ? " top" : "");
       banner.style.left = lanePct(p) + "%";
       banner.style.color = color;
       banner.textContent = t.name.toUpperCase() + "!";
@@ -129,7 +130,7 @@ window.KSSViews.projector = async function () {
       $("sea" + n).appendChild(flash);
       setTimeout(() => flash.remove(), 1400);
     }
-    if (r.tier === "abyss") {
+    if (top) {
       const diver = $("d" + n);
       diver.classList.remove("shake"); void diver.offsetWidth; diver.classList.add("shake");
       for (let i = 0; i < 18; i++) {   // golden sparkles
