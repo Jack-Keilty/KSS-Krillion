@@ -203,8 +203,8 @@ window.KSSLane = {
       if (el >= anim.dur || !dist) return anim.to;
       if (el < anim.a) return anim.from - anim.up * Math.sin(Math.PI * (el / anim.a));           // wind-up
       if (el < anim.a + anim.m) return anim.from + (dist + anim.os) * quint((el - anim.a) / anim.m);  // dive, past the mark
-      const v = (el - anim.a - anim.m) / anim.s;                                                 // spring back and settle
-      return anim.to + anim.os * (1 + 5 * v) * Math.exp(-5 * v) * Math.cos(2.4 * Math.PI * v) * (1 - v * v * v);
+      const v = (el - anim.a - anim.m) / anim.s;                                                 // drift back up and settle
+      return anim.to + anim.os * (1 + Math.cos(Math.PI * v)) / 2;
     };
     function setTarget(to, instant) {
       const now = performance.now(), from = instant ? to : depth(now);
@@ -212,8 +212,8 @@ window.KSSLane = {
       const dist = to - from, ad = Math.abs(dist), sg = Math.sign(dist);
       const m = Math.min(4200, 1400 + ad * 2.2);
       anim = instant || !dist ? { from: to, to, t0: now, a: 0, m: 0, s: 0, dur: 1, up: 0, os: 0, peak: 1 }
-        : { from, to, t0: now, a: 320, m, s: 1100, dur: 320 + m + 1100,
-            up: sg * Math.min(6, 0.04 * ad), os: sg * Math.min(40, 6 + 0.05 * ad),
+        : { from, to, t0: now, a: 320, m, s: 900, dur: 320 + m + 900,
+            up: sg * Math.min(6, 0.04 * ad), os: sg * Math.min(16, 4 + 0.012 * ad),
             peak: Math.max(40, (ad * 1.9) / (m / 1000)) };   // roughly the top speed, m/s
     }
 
@@ -302,15 +302,15 @@ window.KSSLane = {
       B.t = now; B.d = d;
       const s = Math.max(-1, Math.min(1, vel / anim.peak));
       const el = now - anim.t0, windup = el >= 0 && el < anim.a && anim.to !== anim.from;
-      [B.rot, B.rotV] = spring(B.rot, B.rotV, windup ? -18 * Math.sign(anim.to - anim.from) : 26 * s, 90, 8, dt);
-      [B.st, B.stV] = spring(B.st, B.stV, 0.16 * Math.abs(s), 160, 12, dt);
-      [B.y, B.yV] = spring(B.y, B.yV, -16 * s, 70, 7, dt);
+      [B.rot, B.rotV] = spring(B.rot, B.rotV, windup ? -18 * Math.sign(anim.to - anim.from) : 24 * s, 90, 12, dt);
+      [B.st, B.stV] = spring(B.st, B.stV, 0.07 * Math.abs(s), 160, 20, dt);
+      [B.y, B.yV] = spring(B.y, B.yV, -14 * s, 70, 11, dt);
       pose.style.transform = `translateY(${B.y.toFixed(2)}px) rotate(${B.rot.toFixed(2)}deg) scale(${(1 + B.st).toFixed(3)}, ${(1 - B.st * 0.6).toFixed(3)})`;
     }
 
     // touchdown at the bottom of the dive: a squash, a ring, a puff of silt and a pop on the depth tag
     function land() {
-      B.stV -= 2.6; B.yV += 60;
+      B.stV -= 0.7; B.yV += 22;
       const color = anim.color || "#bfe9ff";
       const ring = document.createElement("span");
       ring.className = "fx-ring";
@@ -340,11 +340,15 @@ window.KSSLane = {
     let calm = 1;
     function swim(now, diving) {
       const t = (now / 1000) * sp;
-      calm += ((diving ? 0.35 : 1) - calm) * 0.06;   // settle down while diving, ease back after
-      const y = -3.5 * (1 - Math.cos(t * 2.6 + ph[0])) * calm;          // 0 → -7 px and back, eased at both ends
-      const x = (1.6 * Math.sin(t * 0.7 + ph[1]) + 0.8 * Math.sin(t * 1.9 + ph[2])) * calm;
-      const r = (2.6 * Math.sin(t * 1.1 + ph[3]) + 1.4 * Math.sin(t * 2.7 + ph[4]) + 0.6 * Math.sin(t * 5.3 + ph[0])) * calm;
-      krillImg.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg)`;
+      calm += ((diving ? 0.2 : 1) - calm) * 0.06;   // settle down while diving, ease back after
+      const beat = t * 2.4 + ph[0];
+      const y = -7 * (1 - Math.cos(beat)) * calm;                          // 0 → -14 px and back, eased at both ends
+      const x = (4 * Math.sin(t * 0.7 + ph[1]) + 2 * Math.sin(t * 1.9 + ph[2])) * calm;
+      // tilts up as it rises and down as it sinks, plus a slow wander
+      const r = (5 * Math.sin(beat) + 3 * Math.sin(t * 1.1 + ph[3]) + 1.5 * Math.sin(t * 2.7 + ph[4])) * calm;
+      // a small stretch on each upward stroke, squash at the bottom
+      const sq = 0.04 * Math.sin(beat + 0.6) * calm;
+      krillImg.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${(1 + sq).toFixed(3)}, ${(1 - sq).toFixed(3)})`;
     }
 
     // ---------- tier card and effects ----------
