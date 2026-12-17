@@ -298,6 +298,7 @@ window.KSS_QUESTIONS = [
       { answer: "Guidance office", tier: "schooler", also: ["Guidance", "Student services"] },
       { answer: "Courtyard", tier: "schooler", also: ["Quad"] },
       { answer: "Atrium", tier: "schooler" },
+      { answer: "Vanier Gym", tier: "schooler", also: ["Vanier", "Small gym"] },
       // Rare
       { answer: "Computer lab", tier: "rare", also: ["Computer room", "Comp lab"] },
       { answer: "Woodshop", tier: "rare", also: ["Wood shop", "Tech shop", "Tech wing"] },
@@ -305,7 +306,6 @@ window.KSS_QUESTIONS = [
       { answer: "Culinary kitchen", tier: "rare", also: ["Kitchen", "Culinary room", "Cooking room", "Foods room"] },
       { answer: "Change rooms", tier: "rare", also: ["Change room", "Changeroom", "Locker room", "Locker rooms"] },
       { answer: "Weight room", tier: "rare", also: ["Weightroom", "Fitness room", "Gym weight room"] },
-      { answer: "Portables", tier: "rare", also: ["Portable"] },
       { answer: "Elevator", tier: "rare" },
       { answer: "Science Hallway", tier: "rare", also: ["2nd floor hallway", "Second floor hallway", "Science hall"] },
       { answer: "Math/English Hallway", tier: "rare", also: ["Math hallway", "English hallway", "3rd floor hallway", "Third floor hallway", "Math English hallway"] },
@@ -316,7 +316,7 @@ window.KSS_QUESTIONS = [
       { answer: "Photography lab", tier: "deep_cut", also: ["Photography room", "Photo lab", "Media lab", "Darkroom", "Dark room"] },
       { answer: "Languages Hallway", tier: "deep_cut", also: ["Language hallway", "Languages hall"] },
       // One in a Krillion
-      { answer: "Vanier Gym", tier: "one_in_a_krillion", also: ["Vanier", "Small gym"] },
+      { answer: "Portables", tier: "one_in_a_krillion", also: ["Portable"] },
     ],
   },
   {
