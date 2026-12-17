@@ -1,22 +1,21 @@
-// AUDIENCE HOST — runs on your computer (or anything you can put on the projector).
-// Shows the join link and QR code, how many audience players are connected, a live
-// leaderboard, and the winner reveal. Audience phones score their own answers and report
-// their total after every answer.
-window.KSSViews.audhost = async function () {
-  const cfg = KSS_CONFIG, { esc } = KSSUI;
+// AUDIENCE PANEL — part of the host page. Runs the audience game: the join link and QR code,
+// how many phones are playing, the QR code on the projector, and the winner reveal.
+// Audience phones score their own answers and report their total after every answer.
+// The projector reads "aud" from the main game's data: { qr, link, online, max, reveal }.
+window.KSSAudPanel = async function (db) {
+  const cfg = KSS_CONFIG;
   const $ = (id) => document.getElementById(id);
   const N = Math.min(cfg.promptsPerGame, (window.KSS_QUESTIONS || []).length || cfg.promptsPerGame);
+  const MAX = cfg.audienceMax || 96;
   const KEY = "kss-aud-host:" + cfg.peerRoom + (KSS_SYNC === "local" ? ":local" : "");
   const ONLINE_MS = 12000;
   const newEpoch = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (!S || !S.epoch) S = { epoch: newEpoch(), players: {}, reveal: null, removed: [] };
+  if (!S || !S.epoch) S = { epoch: newEpoch(), players: {}, reveal: null, removed: [], qr: false };
   const seen = {};   // id -> last message time (not saved: everyone starts offline)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-
-  $("audMode").textContent = KSS_SYNC === "local" ? "· local test mode" : "· PeerJS";
 
   // ---------- join link + QR code ----------
   const params = new URLSearchParams(location.search);
@@ -32,19 +31,9 @@ window.KSSViews.audhost = async function () {
     catch (e) { $("copyLink").textContent = "Select the link to copy it"; }
     setTimeout(() => ($("copyLink").textContent = "Copy link"), 2000);
   };
-  (async () => {
-    for (const src of ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
-                       "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"]) {
-      try { await kssLoadScript(src); break; } catch (e) {}
-    }
-    if (!window.qrcode) { $("qr").innerHTML = '<span class="muted">QR code unavailable: share the link instead.</span>'; return; }
-    const q = qrcode(0, "M");
-    q.addData(linkStr);
-    q.make();
-    $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-  })();
+  KSSAudFx.qr($("qr"), linkStr);
 
-  // ---------- ranking ----------
+  // ---------- ranking (for the winner) ----------
   function ranked() {
     return Object.entries(S.players).map(([id, p]) => ({ id, ...p })).sort((a, b) =>
       (b.score - a.score) || ((b.done ? 1 : 0) - (a.done ? 1 : 0)) ||
@@ -62,11 +51,11 @@ window.KSSViews.audhost = async function () {
     }
     return m;
   }
-  const tellAll = () => Object.keys(seen).forEach((id) => link_.send(id, stateFor(id)));
+  const tellAll = () => Object.keys(seen).forEach((id) => net.send(id, stateFor(id)));
 
   // ---------- messages from phones ----------
   function onMsg(id, m) {
-    if (m.t === "bye") { delete seen[id]; render(); return; }
+    if (m.t === "bye") { delete seen[id]; soon(); return; }
     seen[id] = Date.now();
     if (m.t === "me" && !S.removed.includes(id) && (!m.epoch || m.epoch === S.epoch)) {
       const name = String(m.name || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 20);
@@ -75,89 +64,61 @@ window.KSSViews.audhost = async function () {
         S.players[id] = {
           name, score: total, answered: Math.max(0, Math.min(N, +m.answered || 0)), done: !!m.done,
           finishedAt: m.done ? (S.players[id] && S.players[id].finishedAt) || Date.now() : null,
-          pips: Array.isArray(m.pips) ? m.pips.slice(0, N).map((t) => (t === null ? null : String(t))) : [],
         };
         save();
       }
     }
-    link_.send(id, stateFor(id));
-    render();
+    net.send(id, stateFor(id));
+    soon();
   }
 
-  let link_;
-  link_ = await KSSAud.host(onMsg, (state, msg) => {
+  const net = await KSSAud.host(onMsg, (state, msg) => {
     $("audDot").classList.toggle("on", state === "online");
     $("audMsg").textContent = msg;
   });
 
   // ---------- buttons ----------
+  $("audQrOn").checked = !!S.qr;
+  $("audQrOn").onchange = () => { S.qr = $("audQrOn").checked; save(); render(); };
   $("reveal").onclick = () => {
     const top = ranked()[0];
     if (!top) return;
     S.reveal = { id: top.id, name: top.name, score: top.score, at: Date.now() };
+    S.qr = false; $("audQrOn").checked = false;   // the winner takes over the projector
     save(); tellAll(); render();
   };
   $("unreveal").onclick = () => { S.reveal = null; save(); tellAll(); render(); };
-  $("closeWin").onclick = () => { dismissed = winShown; if (winEl) { winEl.remove(); winEl = null; } $("closeWin").classList.add("hidden"); };
   $("audReset").onclick = () => {
-    if (!confirm("Reset the audience game? The leaderboard is cleared and every phone starts again.")) return;
-    S = { epoch: newEpoch(), players: {}, reveal: null, removed: [] };
+    if (!confirm("Reset the audience game? All audience scores are cleared and every phone starts again.")) return;
+    S = { epoch: newEpoch(), players: {}, reveal: null, removed: [], qr: S.qr };
     save(); tellAll(); render();
   };
-  $("board").onclick = (e) => {
-    const id = e.target.dataset && e.target.dataset.remove;
-    if (!id || !S.players[id]) return;
-    if (!confirm(`Remove “${S.players[id].name}” from the leaderboard? Their phone stops sending scores.`)) return;
-    delete S.players[id];
-    if (!S.removed.includes(id)) S.removed.push(id);
-    if (S.reveal && S.reveal.id === id) S.reveal = null;
-    save(); link_.send(id, stateFor(id)); render();
-  };
 
-  // ---------- render ----------
-  let winEl = null, winShown = null, dismissed = null;
+  // ---------- what the projector shows ----------
+  let shown = null;
+  db.on("aud", (v) => { shown = JSON.stringify(v || null); render(); });
+  function publish(count) {
+    const want = { qr: !!S.qr, link: linkStr, online: Math.min(count, MAX), max: MAX,
+      reveal: S.reveal ? { name: S.reveal.name, score: S.reveal.score, at: S.reveal.at } : null };
+    // only write when something changed (a main-game Reset clears it, so it's put back)
+    if (JSON.stringify(want) !== shown) { shown = JSON.stringify(want); db.set("aud", want); }
+  }
+
+  // ---------- render (at most once a second, so a big crowd doesn't slow the host page) ----------
+  let pendingT = null;
+  function soon() { if (!pendingT) pendingT = setTimeout(() => { pendingT = null; render(); }, 1000); }
   function render() {
     const list = ranked();
     const now = Object.keys(seen).filter(online).length;
-    $("statOnline").textContent = now;
+    $("statOnline").textContent = `${Math.min(now, MAX)} / ${MAX}`;
     $("statJoined").textContent = list.length;
     $("statDone").textContent = list.filter((p) => p.done).length;
     $("reveal").disabled = !list.length;
-    $("reveal").textContent = S.reveal ? "🏆 Reveal again (updates the winner)" : "🏆 Reveal winner";
+    $("reveal").textContent = S.reveal ? `🏆 Reveal again (now: ${list[0] ? list[0].name : "nobody"})` : "🏆 Reveal winner";
     $("unreveal").classList.toggle("hidden", !S.reveal);
-
-    $("board").innerHTML = list.length ? list.map((p, i) => {
-      let pips = "";
-      for (let k = 0; k < N; k++) {
-        const t = p.pips ? p.pips[k] : undefined;
-        pips += KSSUI.pip(t === undefined || t === null ? null : { tier: t || null }, false);
-      }
-      const win = S.reveal && S.reveal.id === p.id;
-      return `<tr class="${win ? "win" : ""}${i < 3 ? " top" : ""}">
-        <td class="rk">${i + 1}</td>
-        <td class="nm"><span class="dot${online(p.id) ? " on" : ""}"></span>${esc(p.name)}${win ? " 🏆" : ""}</td>
-        <td class="pt">${p.score}</td>
-        <td class="dp">${(p.score * cfg.metersPerPoint).toLocaleString()}m</td>
-        <td><span class="pips aud-pips">${pips}</span></td>
-        <td class="st">${p.done ? "Finished" : p.answered ? `Prompt ${Math.min(N, p.answered + 1)}` : "Starting"}</td>
-        <td><button class="rm" data-remove="${esc(p.id)}" title="Remove from the leaderboard">✕</button></td>
-      </tr>`;
-    }).join("") : `<tr><td colspan="7" class="muted empty">No one has joined yet. Share the link or QR code.</td></tr>`;
-
-    // the winner celebration (this page can go on the projector)
-    let key = S.reveal ? S.reveal.id + ":" + S.reveal.at : null;
-    if (key && key === dismissed) key = "closed:" + key;
-    if (key !== winShown) {
-      if (winEl) { winEl.remove(); winEl = null; }
-      winShown = key;
-      if (S.reveal && !key.startsWith("closed:")) {
-        winEl = KSSAudFx.win(document.body, `<div class="eyebrow">Audience champion</div>
-          <h1>${esc(S.reveal.name)}</h1>
-          <p>${S.reveal.score} points · ${(S.reveal.score * cfg.metersPerPoint).toLocaleString()}m deep</p>`);
-      }
-      $("closeWin").classList.toggle("hidden", !winEl);
-    }
+    $("audWinner").textContent = S.reveal ? `Winner on the projector: ${S.reveal.name} · ${S.reveal.score} points` : "";
+    publish(now);
   }
   render();
-  setInterval(render, 3000);   // online dots go grey when a phone stops checking in
+  setInterval(render, 3000);   // phones that stop checking in drop out of the count
 };

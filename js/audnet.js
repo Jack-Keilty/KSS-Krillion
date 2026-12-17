@@ -159,6 +159,20 @@ window.KSSAud = (function () {
 // colour and bounces a big krill. Used on the winner's phone and on the Audience Host page.
 // Returns the element (remove it to stop).
 window.KSSAudFx = {
+  // draws a QR code for text into el (loads the small QR library the first time)
+  async qr(el, text) {
+    if (!window.qrcode) {
+      for (const src of ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
+                         "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"]) {
+        try { await kssLoadScript(src); break; } catch (e) {}
+      }
+    }
+    if (!window.qrcode) { el.innerHTML = '<span class="muted">QR code unavailable: share the link instead.</span>'; return; }
+    const q = qrcode(0, "M");
+    q.addData(text);
+    q.make();
+    el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  },
   win(parent, html) {
     const order = window.KSS_TIER_ORDER || Object.keys(window.KSS_TIERS || {});
     const top = KSSUI.tier(order[order.length - 1]).color;

@@ -19,6 +19,10 @@ window.KSS_CONFIG = {
   //   "local"    – everything in tabs of ONE browser on ONE computer (testing only).
   sync: "auto",
 
+  // Most audience phones at once. Firebase's free plan allows 100 connections and the main
+  // game uses 4 (host, projector, two Chromebooks), which leaves 96.
+  audienceMax: 96,
+
   // PeerJS room name, also used to name the audience game's data in Firebase.
   // Letters, numbers and dashes only.
   peerRoom: "kss-dive-b00v2gr1sw",

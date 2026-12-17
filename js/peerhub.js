@@ -34,7 +34,7 @@ window.KSSHub = {
       if (p === "projector") {
         conn.send({ t: "state", clock: Date.now(), data: {
           game: last.game || null, names: last.names || null, res: last.res || null,
-          typing: last.typing || null, locks: last.locks || null } });
+          typing: last.typing || null, locks: last.locks || null, aud: last.aud || null } });
         return;
       }
       conn.send({

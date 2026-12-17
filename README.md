@@ -85,23 +85,26 @@ unlocks that player so they can answer again.
 ## Audience game (single player)
 
 People in the audience can play the same prompts on their own phones while the contestants play.
+It's run from the **🏆 Audience game** panel at the bottom of the host page.
 
-- **Audience Host** (on the role picker) shows a QR code and join link, how many people are playing
-  right now, and a live leaderboard (points, depth, progress, finished or not). Put it on any screen.
+- **Join:** the panel shows the QR code and join link. Tick **Show the QR code on the projector** to
+  put a big QR code on the projector with a live counter ("37 / 96 divers in the water"); untick it to
+  go back to the game. The counter tops out at `audienceMax` in `js/config.js` (96: Firebase's free
+  plan allows 100 devices at once and the main game uses 4). A phone that can't get a spot says the
+  room may be full and joins when someone leaves.
 - **The game** opens only from that link (`?role=audience`). Each player types a name, gets a 3-2-1,
   then plays the same prompts with the same timer, autocorrect and dive. Their phone scores each answer
-  and sends the total to the Audience Host straight away (a few bytes, so it's light on the network).
+  and sends the total to the host page straight away (a few bytes, so it's light on the network).
   Progress is saved on the phone, so a reload or a sleeping screen carries on.
-- **🏆 Reveal winner**: most points wins; a tie goes to whoever finished first. The winner's phone
-  (and the Audience Host page) flashes in the One in a Krillion colour with confetti and a dancing
-  krill. Everyone else sees "Thank you for playing" with their place.
-- **✕** removes a player (for example, a rude name). **Reset audience game** clears the leaderboard
-  and sends every phone back to the start.
-- It uses its own PeerJS room (`peerRoom` + `-aud`), separate from the contestants' game. The audience
-  phones load the answer list to score themselves, so the answers are visible to anyone who digs into
-  the page (as they already are in this public repo).
-- Testing on one computer: `?role=audhost&local`, then players at `?role=audience&local&pid=a`,
-  `&pid=b`… (each `pid` is a separate test player).
+- **🏆 Reveal winner**: most points wins; a tie goes to whoever finished first. The projector and the
+  winner's phone flash in the One in a Krillion colour with confetti and a dancing krill. Everyone else
+  sees "Thank you for playing" with their place. **Hide the winner** takes it off the projector.
+- **Reset audience game** clears the audience scores and sends every phone back to the start.
+  Resetting the main game doesn't touch the audience game.
+- The audience phones load the answer list to score themselves, so the answers are visible to anyone
+  who digs into the page (as they already are in this public repo).
+- Testing on one computer: `?role=host&local` and `?role=projector&local`, then players at
+  `?role=audience&local&pid=a`, `&pid=b`… (each `pid` is a separate test player).
 
 ## Editing questions
 

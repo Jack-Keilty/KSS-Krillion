@@ -28,6 +28,7 @@ window.KSSViews.host = async function () {
   }
 
   const db = await kssConnect("host");
+  KSSAudPanel(db).catch((e) => { $("audMsg").textContent = "Audience game couldn't start: " + e.message; });
   $("mode").textContent = db.mode === "firebase" ? "· online (Firebase)"
     : KSS_SYNC === "peerjs" ? "· PeerJS (Chromebooks connect to this computer)"
     : "· local test mode (one computer only)";

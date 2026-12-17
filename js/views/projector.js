@@ -194,5 +194,49 @@ window.KSSViews.projector = async function () {
     }
   }
   setInterval(tick, 250);
-  db.on("", (root) => { S = root || {}; render(); });
+  // ---------- audience game: QR code screen with a player counter, and the winner ----------
+  let qrEl = null, qrLink = "", winEl = null, winKey = null;
+  function renderAud(a) {
+    a = a || {};
+    const showQr = !!a.qr && !a.reveal;
+    if (showQr && !qrEl) {
+      qrEl = document.createElement("div");
+      qrEl.className = "aud-qr";
+      qrEl.innerHTML = `<div class="px-panel">
+        <div class="eyebrow">Audience challenge</div>
+        <h1>Play along on your phone!</h1>
+        <div class="aud-qr-row">
+          <div class="qr" id="projQr"></div>
+          <div class="aud-qr-side">
+            <p>Scan the code, type your name, and dive. Deepest diver wins!</p>
+            <div class="aqr-num"><b id="audOn">0</b><span>/ <i id="audMax">96</i></span></div>
+            <div class="aqr-lbl" id="audLbl">divers in the water</div>
+            <div class="aud-meter"><i id="audBar"></i></div>
+          </div>
+        </div>
+        <div class="aud-qr-link" id="audLink"></div>
+      </div>`;
+      $("stage").appendChild(qrEl);
+      qrLink = "";
+    }
+    if (!showQr && qrEl) { qrEl.remove(); qrEl = null; }
+    if (qrEl) {
+      if (a.link && a.link !== qrLink) { qrLink = a.link; KSSAudFx.qr($("projQr"), a.link); $("audLink").textContent = a.link.replace(/^https?:\/\//, ""); }
+      const max = a.max || 96, on = Math.min(a.online || 0, max);
+      $("audOn").textContent = on;
+      $("audMax").textContent = max;
+      $("audLbl").textContent = on >= max ? "The room is full!" : on === 1 ? "diver in the water" : "divers in the water";
+      $("audBar").style.width = (100 * on / max) + "%";
+      qrEl.classList.toggle("full", on >= max);
+    }
+    const key = a.reveal ? a.reveal.name + ":" + a.reveal.at : null;
+    if (key !== winKey) {
+      winKey = key;
+      if (winEl) { winEl.remove(); winEl = null; }
+      if (a.reveal) winEl = KSSAudFx.win(document.body, `<div class="eyebrow">Audience champion</div>
+        <h1>${KSSUI.esc(a.reveal.name)}</h1>
+        <p>${a.reveal.score} points · ${(a.reveal.score * cfg.metersPerPoint).toLocaleString()}m deep</p>`);
+    }
+  }
+  db.on("", (root) => { S = root || {}; render(); renderAud(S.aud); });
 };

@@ -61,11 +61,18 @@ window.KSSViews.audience = async function () {
   });
   setInterval(() => report(false), 5000);   // check-in, so the host can count who's here
 
+  // Firebase's free plan takes about 100 devices at once. A phone past that can't connect
+  // until someone leaves, so after a while say so instead of "Connecting" forever.
+  const openedAt = Date.now();
   function renderConn() {
+    const long = conn !== "connected" && Date.now() - openedAt > 10000;
     $("conn").innerHTML = conn === "connected"
-      ? '<span class="dot on"></span>Connected to the leaderboard'
-      : '<span class="dot"></span><span class="dots">Connecting to the leaderboard</span>';
+      ? '<span class="dot on"></span>Connected to the game'
+      : long ? '<span class="dot"></span>Can’t reach the game. The room may be full: keep this page open and you’ll join when a spot opens.'
+      : '<span class="dot"></span><span class="dots">Connecting to the game</span>';
+    $("conn").classList.toggle("warn", long);
   }
+  setInterval(() => { if (conn !== "connected") renderConn(); }, 2000);
 
   // ---------- name ----------
   $("nameForm").onsubmit = (e) => {
