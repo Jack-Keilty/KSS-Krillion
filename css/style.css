@@ -395,3 +395,103 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 .in-tier small { font-size: 2.8vmin; color: var(--muted); }
 .in-go { font-size: 12vmin; color: #fff; text-shadow: 0 0 5vmin rgba(63, 208, 230, 0.8); }
 @media (prefers-reduced-motion: reduce) { .intro > i { display: none; } }
+
+/* ---------------- AUDIENCE GAME ---------------- */
+.launch .roles a.wide { grid-column: 1 / -1; background: linear-gradient(90deg, var(--gold), #ffe9a8); }
+
+/* Audience Host */
+.audhost .aud-top { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 22px; align-items: start; }
+.audhost .aud-join { text-align: center; }
+.audhost .qr { background: #fff; padding: 8px; margin: 10px auto; width: min(100%, 280px); aspect-ratio: 1; display: grid; place-items: center; }
+.audhost .qr svg { width: 100%; height: 100%; }
+.audhost .join-link { display: block; word-break: break-all; font-size: 1rem; margin-bottom: 10px; color: var(--p2); }
+.audhost .aud-stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.audhost .aud-stats b { display: block; font-size: 4rem; line-height: 1; color: var(--gold); font-weight: 400; }
+.audhost .aud-stats span { color: var(--muted); }
+.audhost button.act.gold { background: var(--gold); }
+.audhost button.act:disabled { opacity: 0.45; cursor: default; }
+.audhost .board { width: 100%; border-collapse: collapse; font-size: 1.25rem; }
+.audhost .board th { text-align: left; color: var(--muted); font-weight: 400; border-bottom: 4px solid var(--line); padding: 4px 8px; }
+.audhost .board td { padding: 6px 8px; border-bottom: 2px solid rgba(63, 84, 120, 0.5); vertical-align: middle; }
+.audhost .board .rk { width: 3ch; color: var(--muted); }
+.audhost .board tr.top .rk { color: var(--gold); }
+.audhost .board tr.top:first-child .nm { color: var(--gold); }
+.audhost .board tr.win { background: rgba(248, 211, 119, 0.14); }
+.audhost .board .pt { color: var(--p2); }
+.audhost .board .dp, .audhost .board .st { color: var(--muted); }
+.audhost .board .empty { text-align: center; padding: 22px; }
+.audhost .aud-pips { --pc: var(--line-dim); }
+.audhost .aud-pips i { width: 16px; height: 16px; border-width: 3px; }
+.audhost .rm { border: 0; background: none; color: var(--muted); font-size: 1.2rem; }
+.audhost .rm:hover { color: var(--danger); }
+.close-win { position: fixed; right: 24px; top: 20px; z-index: 96; }
+@media (max-width: 800px) { .audhost .aud-top { grid-template-columns: 1fr; } }
+
+/* audience phone: 480×960 portrait stage */
+.aud { --pc: var(--gold); }
+.aud header { left: 20px; top: 14px; width: 440px; height: 52px; gap: 10px; }
+.aud .who { font-size: 38px; }
+.aud .progress { gap: 4px; }
+.aud .progress i { width: 22px; height: 22px; border-width: 3px; }
+.aud .pl-panel { left: 20px; top: 76px; width: 440px; height: 250px; padding: 14px 16px; }
+.aud .prompt-card { height: 140px; }
+.aud .prompt-card .eyebrow { font-size: 22px; }
+.aud .prompt-card h1 { font-size: 36px; }
+.aud .answer-bar { left: 16px; right: 16px; bottom: 16px; height: 64px; gap: 8px; }
+.aud .timer { width: 64px; }
+.aud .timer .num { font-size: 40px; }
+.aud .answer-bar input { font-size: 30px; padding: 0 10px; }
+.aud .dive-btn { width: 104px; font-size: 36px; }
+.aud .feedback { left: 10px; top: 336px; width: 460px; min-height: 64px; font-size: 26px; }
+.aud .fb.suggest small { font-size: 20px; }
+.aud .pl-lane { left: 20px; top: 412px; height: 528px; }
+.aud .conn { position: absolute; left: 20px; top: 944px; width: 440px; font-size: 14px; color: var(--muted); text-align: center; }
+.aud .conn .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--danger); }
+.aud .conn .dot.on { background: var(--ok); }
+.aud-screen { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(22, 60, 110, 0.9), rgba(4, 10, 24, 0.97)); }
+.aud-screen .px-panel { width: 100%; padding: 22px 22px 26px; text-align: center; font-size: 26px; line-height: 1.15; }
+.aud-screen .eyebrow { font-size: 18px; color: var(--p2); }
+.aud-screen h1 { font-weight: 400; margin: 8px 0 10px; }
+.aud-screen .aud-title { font-size: 58px; line-height: 1; color: var(--gold); text-shadow: 4px 4px 0 var(--ink-dark); }
+.aud-screen .big { font-size: 64px; }
+.aud-screen form { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+.aud-screen input { height: 68px; border: 4px solid var(--gold); border-radius: 0; padding: 0 14px; background: var(--deep); color: var(--ink); font-size: 34px; text-align: center; }
+.aud-screen .dive-btn { width: 100%; height: 72px; background: var(--gold); font-size: 40px; }
+.aud-count { position: absolute; inset: 0; z-index: 21; display: grid; place-items: center; background: rgba(4, 10, 24, 0.8); }
+.aud-count span { font-size: 220px; color: var(--gold); text-shadow: 0 0 40px rgba(248, 211, 119, 0.6); animation: pop 0.8s ease-out both; }
+
+/* thank-you screen (everyone except the winner) */
+.aud-thanks { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 5vmin;
+  background: radial-gradient(ellipse at 50% 30%, rgba(22, 60, 110, 0.95), rgba(4, 10, 24, 0.99)); animation: in-fade 0.6s ease-out both; }
+.aud-thanks .px-panel { max-width: 640px; width: 100%; padding: 5vmin; text-align: center; font-size: clamp(20px, 4.6vmin, 30px); line-height: 1.2; }
+.aud-thanks .big { font-size: clamp(48px, 14vmin, 90px); }
+.aud-thanks h1 { font-weight: 400; font-size: clamp(34px, 9vmin, 64px); line-height: 1; color: var(--p2); margin: 6px 0 14px; }
+.aud-thanks .gold { color: var(--gold); font-weight: 400; }
+.aud-thanks b { font-weight: 400; color: var(--ink); }
+@keyframes in-fade { from { opacity: 0; } }
+
+/* the winner: flashing One in a Krillion colour, confetti and a dancing krill */
+.aud-win { position: fixed; inset: 0; z-index: 95; overflow: hidden; display: grid; place-items: center; text-align: center; background: #05070f; }
+.aud-win-flash { position: absolute; inset: 0; background: var(--win); animation: win-flash 0.5s steps(2) infinite; }
+@keyframes win-flash { 0% { opacity: 0.95; } 50% { opacity: 0.25; } }
+.aud-win-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0.35;
+  background: repeating-conic-gradient(from 0deg, #fff 0 9deg, transparent 9deg 22.5deg); animation: win-spin 14s linear infinite;
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 55%); mask-image: radial-gradient(circle, #000 0%, transparent 55%); }
+@keyframes win-spin { to { transform: rotate(360deg); } }
+.aud-win-krill { position: absolute; left: 50%; top: 14%; width: min(46vmin, 300px); margin-left: calc(min(46vmin, 300px) / -2);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6)); animation: win-krill 1.1s ease-in-out infinite; }
+@keyframes win-krill { 0%, 100% { transform: translateY(0) rotate(-10deg) scale(1); } 50% { transform: translateY(-5vmin) rotate(10deg) scale(1.08); } }
+.aud-win-body { position: relative; margin-top: 22vmin; padding: 2.4vmin 6vmin 3vmin; max-width: 94vw; color: #fff;
+  background: rgba(5, 7, 15, 0.72); box-shadow: 0 0 0 4px var(--win), 0 0 60px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.6);
+  animation: win-pop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.aud-win-body .eyebrow { color: var(--win); font-size: clamp(18px, 4.5vmin, 34px); letter-spacing: 0.3em; }
+.aud-win-body h1 { margin: 1vmin 0; font-weight: 400; color: var(--win); text-shadow: 0 5px 0 rgba(0, 0, 0, 0.7), 0 0 40px var(--win); font-size: clamp(56px, 17vmin, 180px); line-height: 0.95; overflow-wrap: anywhere;
+  animation: win-pulse 0.9s ease-in-out infinite; }
+.aud-win-body p { margin: 0; font-size: clamp(20px, 5vmin, 40px); }
+@keyframes win-pop { from { transform: scale(0.2); opacity: 0; } }
+@keyframes win-pulse { 50% { transform: scale(1.06); } }
+.aud-confetti { position: absolute; top: -20px; animation: win-fall linear infinite; }
+@keyframes win-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); } }
+@media (prefers-reduced-motion: reduce) { .aud-win-flash { animation-duration: 2s; } .aud-win-rays, .aud-confetti { animation: none; display: none; } }

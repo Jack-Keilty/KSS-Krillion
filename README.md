@@ -82,6 +82,27 @@ started skips it, and **Replay intro** plays it again. **New game** brings the t
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
 
+## Audience game (single player)
+
+People in the audience can play the same prompts on their own phones while the contestants play.
+
+- **Audience Host** (on the role picker) shows a QR code and join link, how many people are playing
+  right now, and a live leaderboard (points, depth, progress, finished or not). Put it on any screen.
+- **The game** opens only from that link (`?role=audience`). Each player types a name, gets a 3-2-1,
+  then plays the same prompts with the same timer, autocorrect and dive. Their phone scores each answer
+  and sends the total to the Audience Host straight away (a few bytes, so it's light on the network).
+  Progress is saved on the phone, so a reload or a sleeping screen carries on.
+- **🏆 Reveal winner**: most points wins; a tie goes to whoever finished first. The winner's phone
+  (and the Audience Host page) flashes in the One in a Krillion colour with confetti and a dancing
+  krill. Everyone else sees "Thank you for playing" with their place.
+- **✕** removes a player (for example, a rude name). **Reset audience game** clears the leaderboard
+  and sends every phone back to the start.
+- It uses its own PeerJS room (`peerRoom` + `-aud`), separate from the contestants' game. The audience
+  phones load the answer list to score themselves, so the answers are visible to anyone who digs into
+  the page (as they already are in this public repo).
+- Testing on one computer: `?role=audhost&local`, then players at `?role=audience&local&pid=a`,
+  `&pid=b`… (each `pid` is a separate test player).
+
 ## Editing questions
 
 Open `js/questions.js`. Each prompt looks like this:

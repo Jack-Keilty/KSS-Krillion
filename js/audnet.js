@@ -1,0 +1,134 @@
+// The audience game's connection between audience phones and the Audience Host page.
+// It is separate from the main game: its own PeerJS room (peerRoom + "-aud"), so audience
+// players can never reach the contestants' game or the host.
+//
+// Messages are tiny (a name and a score), so phones report after every answer.
+// With &local in the address everything runs between tabs of one browser (testing).
+window.KSSAud = (function () {
+  const cfg = window.KSS_CONFIG;
+  const hostId = () => cfg.peerRoom + "-aud";
+  const local = () => window.KSS_SYNC === "local";
+
+  // ---------- Audience Host side ----------
+  // onMsg(id, message) for every message from an audience phone.
+  // Returns { send(id, message) }.
+  async function host(onMsg, onStatus) {
+    const routes = new Map();   // player id -> function that sends to that phone
+    if (local()) {
+      const bc = new BroadcastChannel("kss-aud-" + cfg.peerRoom);
+      bc.onmessage = (e) => {
+        const d = e.data;
+        if (!d || d.to !== "host" || !d.from) return;
+        routes.set(d.from, (m) => bc.postMessage({ to: d.from, m }));
+        onMsg(d.from, d.m);
+      };
+      onStatus("online", "Local test mode (this browser only)");
+      return { send: (id, m) => { const r = routes.get(id); if (r) r(m); } };
+    }
+
+    await window.kssLoadPeerJS();
+    let peer = null;
+    function open() {
+      onStatus("connecting", "Connecting to the PeerJS server…");
+      peer = new Peer(hostId());
+      peer.on("open", () => onStatus("online", "Audience phones can join · room " + cfg.peerRoom));
+      peer.on("connection", (conn) => {
+        conn.on("data", (m) => {
+          if (!m || typeof m.id !== "string" || m.id.length > 40) return;
+          if (conn.kssId !== m.id) {
+            conn.kssId = m.id;
+            routes.set(m.id, (msg) => { if (conn.open) conn.send(msg); });
+          }
+          onMsg(m.id, m);
+        });
+        const drop = () => { if (conn.kssId) onMsg(conn.kssId, { t: "bye", id: conn.kssId }); };
+        conn.on("close", drop);
+        conn.on("error", drop);
+      });
+      peer.on("disconnected", () => {
+        onStatus("connecting", "Lost the PeerJS server, reconnecting… (phones already connected keep working)");
+        setTimeout(() => { if (!peer.destroyed) try { peer.reconnect(); } catch (e) {} }, 1500);
+      });
+      peer.on("error", (e) => {
+        if (e.type === "unavailable-id") {
+          onStatus("error", "Audience room is busy: is the Audience Host page open somewhere else? Retrying in 5s…");
+          peer.destroy();
+          setTimeout(open, 5000);
+        } else if (e.type !== "peer-unavailable") {
+          onStatus("error", "PeerJS problem (" + e.type + "). Retrying…");
+          if (peer.destroyed) setTimeout(open, 3000);
+        }
+      });
+    }
+    open();
+    return { send: (id, m) => { const r = routes.get(id); if (r) r(m); } };
+  }
+
+  // ---------- Audience phone side ----------
+  // hooks.onOpen() when a connection opens (send a hello), hooks.onMsg(message) for host messages,
+  // hooks.onStatus("connecting" | "connected"). Returns { send(message) }.
+  async function client(id, hooks) {
+    if (local()) {
+      const bc = new BroadcastChannel("kss-aud-" + cfg.peerRoom);
+      bc.onmessage = (e) => { const d = e.data; if (d && d.to === id) { hooks.onStatus("connected"); hooks.onMsg(d.m); } };
+      setTimeout(hooks.onOpen, 50);
+      return { send: (m) => bc.postMessage({ to: "host", from: id, m: { ...m, id } }) };
+    }
+
+    await window.kssLoadPeerJS();
+    let peer = null, conn = null, retryT = null;
+    const retry = (ms = 2500) => { clearTimeout(retryT); retryT = setTimeout(connect, ms); };
+    function connect() {
+      if (!peer || peer.destroyed) {
+        peer = new Peer();
+        peer.on("open", openConn);
+        peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
+        peer.on("error", () => { hooks.onStatus("connecting"); retry(); });
+      } else if (peer.open) openConn();
+      else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} retry(); }
+    }
+    function openConn() {
+      if (conn && conn.open) return;
+      const c = peer.connect(hostId(), { reliable: true });
+      conn = c;
+      c.on("open", () => hooks.onOpen());
+      c.on("data", (m) => { hooks.onStatus("connected"); hooks.onMsg(m); });
+      const drop = () => { if (conn === c) conn = null; hooks.onStatus("connecting"); retry(); };
+      c.on("close", drop);
+      c.on("error", drop);
+      setTimeout(() => { if (!c.open) { try { c.close(); } catch (e) {} drop(); } }, 8000);
+    }
+    connect();
+    return { send: (m) => { if (conn && conn.open) conn.send({ ...m, id }); } };
+  }
+
+  return { host, client };
+})();
+
+// The winner celebration: flashes the One in a Krillion colour, rains confetti in every tier
+// colour and bounces a big krill. Used on the winner's phone and on the Audience Host page.
+// Returns the element (remove it to stop).
+window.KSSAudFx = {
+  win(parent, html) {
+    const order = window.KSS_TIER_ORDER || Object.keys(window.KSS_TIERS || {});
+    const top = KSSUI.tier(order[order.length - 1]).color;
+    const colors = order.map((k) => KSSUI.tier(k).color);
+    const el = document.createElement("div");
+    el.className = "aud-win";
+    el.style.setProperty("--win", top);
+    el.innerHTML = `<div class="aud-win-flash"></div><div class="aud-win-rays"></div>
+      <img class="aud-win-krill" src="assets/krill-p1.png" alt="">
+      <div class="aud-win-body">${html}</div>`;
+    for (let i = 0; i < 90; i++) {
+      const c = document.createElement("i");
+      c.className = "aud-confetti";
+      const w = 6 + Math.random() * 10;
+      c.style.cssText = `left:${Math.random() * 100}%;width:${w}px;height:${w * (0.4 + Math.random())}px;` +
+        `background:${colors[i % colors.length]};animation-duration:${(2.2 + Math.random() * 2.8).toFixed(2)}s;` +
+        `animation-delay:${(-Math.random() * 5).toFixed(2)}s;--spin:${Math.round(360 + Math.random() * 720)}deg;--drift:${Math.round((Math.random() - 0.5) * 160)}px`;
+      el.appendChild(c);
+    }
+    parent.appendChild(el);
+    return el;
+  },
+};

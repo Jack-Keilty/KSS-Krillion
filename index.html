@@ -28,6 +28,7 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
       <a data-role="player2">🤿 Player 2 <small>School Chromebook #2</small></a>
       <a data-role="host">🎛️ Host <small>Your computer: runs the game</small></a>
       <a data-role="projector">📽️ Projector <small>Whatever is on the projector (F11 for full screen)</small></a>
+      <a data-role="audhost" class="wide">🏆 Audience Host <small>Leaderboard for the audience game: join link, players and the winner reveal</small></a>
     </div>
   </div>
 </div>
@@ -108,6 +109,87 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
 </div></div>
 </template>
 
+<template id="tpl-audhost">
+<div class="host audhost">
+  <div class="row" style="justify-content:space-between">
+    <h2>🏆 Audience Host <span class="muted" id="audMode"></span>
+      <a href="index.html" class="muted" style="font-size:0.85rem;font-weight:500;margin-left:10px">change role</a></h2>
+    <div class="row" style="margin:0"><span class="dot" id="audDot"></span><span id="audMsg" class="muted">Starting…</span></div>
+  </div>
+
+  <div class="aud-top">
+    <div class="card panel aud-join">
+      <div class="eyebrow">Audience: scan to play</div>
+      <div class="qr" id="qr"><span class="muted dots">Making QR code</span></div>
+      <a class="join-link" id="joinLink" target="_blank" rel="noopener"></a>
+      <button class="act alt" id="copyLink">Copy link</button>
+    </div>
+    <div class="aud-side">
+      <div class="card panel aud-stats">
+        <div><b id="statOnline">0</b><span>playing now</span></div>
+        <div><b id="statJoined">0</b><span>on the leaderboard</span></div>
+        <div><b id="statDone">0</b><span>finished</span></div>
+      </div>
+      <div class="card panel">
+        <div class="row" style="margin:0">
+          <button class="act gold" id="reveal">🏆 Reveal winner</button>
+          <button class="act alt hidden" id="unreveal">Hide the winner</button>
+          <button class="act danger" id="audReset">Reset audience game</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0">The winner is the most points; a tie goes to whoever finished first.
+          Revealing shows the winner here and on their phone, and “Thank you for playing” on everyone else’s.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <table class="board"><thead><tr><th>#</th><th>Name</th><th>Points</th><th>Depth</th><th>Progress</th><th>Status</th><th></th></tr></thead>
+      <tbody id="board"></tbody></table>
+  </div>
+  <button class="act alt close-win hidden" id="closeWin">✕ Back to the leaderboard</button>
+</div>
+</template>
+
+<template id="tpl-audience">
+<!-- The audience game: a 480×960 portrait stage so it fits phones, scaled to any screen. -->
+<div class="px-fit"><div class="px-stage player aud" id="stage">
+  <header>
+    <div class="who" id="who">Audience</div>
+    <div class="progress" id="progress"></div>
+  </header>
+  <div class="pl-panel px-panel">
+    <div class="prompt-card" id="card">
+      <div class="eyebrow" id="count"></div>
+      <h1 id="prompt"></h1>
+    </div>
+    <form class="answer-bar" id="form" autocomplete="off">
+      <div class="timer" id="timer"><div class="num" id="secs">–</div></div>
+      <input id="input" type="text" placeholder="Your answer…" maxlength="60" autocapitalize="words" enterkeyhint="go" aria-label="Your answer">
+      <button class="dive-btn" id="dive" type="submit">Dive</button>
+    </form>
+  </div>
+  <div class="feedback" id="feedback"></div>
+  <div class="pl-lane" id="lane"></div>
+  <div class="conn" id="conn"></div>
+
+  <div class="aud-screen" id="nameScreen">
+    <div class="px-panel">
+      <div class="eyebrow">KSS Winter Sendoff · Audience challenge</div>
+      <h1 class="aud-title"></h1>
+      <p>Answer the same prompts as the contestants. Rarer answers dive deeper. Deepest diver wins!</p>
+      <form id="nameForm" autocomplete="off">
+        <input id="nameIn" type="text" placeholder="Your name" maxlength="20" autocapitalize="words" enterkeyhint="go" aria-label="Your name">
+        <button class="dive-btn" type="submit">Start diving</button>
+      </form>
+    </div>
+  </div>
+  <div class="aud-count hidden" id="count3"></div>
+  <div class="aud-screen hidden" id="removed">
+    <div class="px-panel"><div class="big">🚫</div><h1>The host removed you from the leaderboard.</h1></div>
+  </div>
+</div></div>
+</template>
+
 <template id="tpl-player">
 <!-- A fixed 1280×720 pixel-art stage, scaled to fit the Chromebook's screen. -->
 <div class="px-fit"><div class="px-stage player" id="stage">
@@ -151,6 +233,10 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
     projector: { tpl: "tpl-projector", label: "Projector", view: "projector", scripts: ["js/lane.js", "js/views/projector.js"] },
     player1:   { tpl: "tpl-player",    label: "Player 1",  view: "player", arg: "p1", scripts: ["js/lane.js", "js/views/player.js"] },
     player2:   { tpl: "tpl-player",    label: "Player 2",  view: "player", arg: "p2", scripts: ["js/lane.js", "js/views/player.js"] },
+    // the audience game: the host page is on the picker; the game itself only opens from its link
+    audhost:   { tpl: "tpl-audhost",   label: "Audience Host", view: "audhost", scripts: ["js/questions.js", "js/audnet.js", "js/views/audhost.js"] },
+    audience:  { tpl: "tpl-audience",  label: "Audience",  view: "audience",
+                 scripts: ["js/questions.js", "js/match.js", "js/lane.js", "js/audnet.js", "js/views/audience.js"] },
   };
   const params = new URLSearchParams(location.search);
   const extra = params.has("local") ? "&local" : "";
@@ -166,7 +252,7 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   }
 
   document.title = title + " — " + role.label;
-  if (role.view !== "host") KSSUI.bubbles(16);
+  if (role.view !== "host" && role.view !== "audhost") KSSUI.bubbles(16);
   const app = document.getElementById("app");
   app.innerHTML = "";
   app.appendChild(document.getElementById(role.tpl).content.cloneNode(true));
