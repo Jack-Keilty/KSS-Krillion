@@ -39,6 +39,14 @@ answers are checked there.
 the "Override" dropdown on the host page and it's accepted. You can also change any tier after
 time's up.
 
+**Kick:** next to each player's connection dot on the host page is a **Kick** button. It disconnects
+every device using that player slot. Use it if the wrong Chromebook joined, or if two devices are on
+the same slot (the host shows "⚠️ 2 devices"). The kicked device shows "The host removed this device",
+and the player's answers so far are kept. Reloading the page on the right Chromebook lets it rejoin.
+
+**Practice runs:** add `&room=` plus any name to every link (for example `?role=host&room=practice1`
+and `?role=player1&room=practice1`). That uses a separate room, so a practice game never touches the real one.
+
 **Live vs reveal:** the checkbox at the top decides whether the projector shows answers as soon as
 they lock in, or waits until time's up.
 

@@ -8,10 +8,12 @@ window.KSSViews.host = async function () {
   $("mode").textContent = db.mode === "firebase" ? "· online (Firebase)"
     : KSS_SYNC === "peerjs" ? "· PeerJS (Chromebooks connect to this computer)"
     : "· local test mode (one computer only)";
+  let hub = null, devices = { p1: 0, p2: 0 };
   if (KSS_SYNC === "peerjs") {
     $("hubRow").classList.remove("hidden");
     const hubStatus = (state, msg) => { $("hubDot").className = "dot" + (state === "online" ? " on" : ""); $("hubMsg").textContent = msg; };
-    kssLoadPeerJS().then(() => KSSHub.start(db, hubStatus))
+    const onDevices = (count) => { devices = count; if (S.game) render(); };
+    kssLoadPeerJS().then(() => { hub = KSSHub.start(db, hubStatus, onDevices); })
       .catch(() => hubStatus("error", "Couldn't load PeerJS. Is this computer online, or is the site blocked?"));
   }
 
@@ -100,9 +102,16 @@ window.KSSViews.host = async function () {
   $("saveNames").onclick = () => db.set("names", { p1: $("n1").value.trim() || "Player 1", p2: $("n2").value.trim() || "Player 2" });
   $("live").onchange = () => db.set("game/live", $("live").checked);
   $("reset").onclick = resetGame;
+  document.querySelector(".host").addEventListener("click", (e) => {
+    const p = e.target.dataset && e.target.dataset.kick;
+    if (!p || !hub) return;
+    const name = (S.names && S.names[p]) || (p === "p1" ? "Player 1" : "Player 2");
+    if (confirm(`Kick ${name}'s device? Their answers so far are kept. The device can rejoin by reloading the page.`)) hub.kick(p);
+  });
   let namesFilled = false;
 
   let lastSig = "";
+  const connHtml = {};
   function render() {
     const g = S.game, names = S.names || {};
     if (!namesFilled && S.names) { $("n1").value = names.p1 || ""; $("n2").value = names.p2 || ""; namesFilled = true; }
@@ -110,7 +119,11 @@ window.KSSViews.host = async function () {
     for (const [i, p] of PLAYERS.entries()) {
       const seen = S.presence && S.presence[p];
       const on = seen && db.now() - seen < 12000;
-      $("c" + (i + 1)).innerHTML = `<span class="dot ${on ? "on" : ""}"></span>${on ? "connected" : "not connected"}`;
+      const n = devices[p] || 0;
+      const label = !on ? "not connected" : n > 1 ? `connected · ⚠️ ${n} devices` : "connected";
+      const html = `<span class="dot ${on ? "on" : ""}"></span>${label}` +
+        (hub && (on || n) ? ` <button class="act alt" data-kick="${p}" style="padding:4px 10px;margin-left:6px">Kick</button>` : "");
+      if (connHtml[p] !== html) { $("c" + (i + 1)).innerHTML = html; connHtml[p] = html; }
     }
 
     const sig = JSON.stringify([g, S.res, S.fb, names, attempts]);

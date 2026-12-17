@@ -3,12 +3,25 @@
 // the game state, the player names, and its OWN answer feedback. Never answers,
 // tiers, scores or the other player's attempts.
 window.KSSHub = {
-  start(db, onStatus) {
+  start(db, onStatus, onDevices) {
     const cfg = window.KSS_CONFIG;
     const hostId = cfg.peerRoom + "-host";
     const conns = new Set();
     let last = {};
     let peer = null;
+    const blocked = new Set();   // devices kicked this session (until they reload)
+
+    function report() {
+      if (!onDevices) return;
+      const count = { p1: 0, p2: 0 };
+      conns.forEach((c) => { if (c.open && c.kssP) count[c.kssP]++; });
+      onDevices(count);
+    }
+    function boot(conn) {
+      try { conn.send({ t: "kicked" }); } catch (e) {}
+      setTimeout(() => { try { conn.close(); } catch (e) {} }, 400);
+      conns.delete(conn);
+    }
 
     // the only things a player is allowed to write
     const allowed = (p, path) => path === "sub/" + p || path === "presence/" + p;
@@ -31,11 +44,14 @@ window.KSSHub = {
         conns.add(conn);
         conn.on("data", (m) => {
           if (!m) return;
-          if (m.t === "hello") { conn.kssP = m.p === "p2" ? "p2" : "p1"; push(conn); }
+          if (m.t === "hello") {
+            if (blocked.has(conn.peer)) return boot(conn);
+            conn.kssP = m.p === "p2" ? "p2" : "p1"; push(conn); report();
+          }
           else if (m.t === "set" && conn.kssP && allowed(conn.kssP, m.path)) db.set(m.path, m.val);
         });
-        conn.on("close", () => conns.delete(conn));
-        conn.on("error", () => conns.delete(conn));
+        conn.on("close", () => { conns.delete(conn); report(); });
+        conn.on("error", () => { conns.delete(conn); report(); });
       });
       peer.on("disconnected", () => {
         onStatus("connecting", "Lost the PeerJS server, reconnecting… (already-connected Chromebooks keep working)");
@@ -58,5 +74,15 @@ window.KSSHub = {
     db.on("", (root) => { last = root || {}; conns.forEach(push); });
     setInterval(() => conns.forEach(push), 2000); // keeps the players' clocks in sync
     open();
+
+    return {
+      // Disconnect every device using this player slot. The device shows
+      // "removed by the host"; reloading the page lets it join again.
+      kick(p) {
+        conns.forEach((c) => { if (c.kssP === p) { blocked.add(c.peer); boot(c); } });
+        db.set("presence/" + p, null);
+        report();
+      },
+    };
   },
 };

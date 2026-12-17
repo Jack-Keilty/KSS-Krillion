@@ -94,11 +94,11 @@
   function PeerClientDB(p) {
     const hostId = cfg.peerRoom + "-host";
     let mirror = {}, offset = 0, status = "connecting";
-    let peer = null, conn = null, retryT = null;
+    let peer = null, conn = null, retryT = null, kicked = false;
     const listeners = new Set(), statusCbs = new Set();
     const setStatus = (s) => { if (s !== status) { status = s; statusCbs.forEach((cb) => cb(s)); } };
     const notify = () => listeners.forEach((l) => l.cb(clone(getAt(mirror, l.parts))));
-    const retry = (ms = 2000) => { clearTimeout(retryT); retryT = setTimeout(connect, ms); };
+    const retry = (ms = 2000) => { clearTimeout(retryT); if (!kicked) retryT = setTimeout(connect, ms); };
 
     function connect() {
       if (!peer || peer.destroyed) {
@@ -116,8 +116,12 @@
       c.on("open", () => { setStatus("connected"); c.send({ t: "hello", p }); });
       c.on("data", (m) => {
         if (m && m.t === "state") { offset = m.clock - Date.now(); mirror = m.data || {}; notify(); }
+        if (m && m.t === "kicked") {
+          kicked = true; clearTimeout(retryT); setStatus("kicked");
+          setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 200);
+        }
       });
-      const drop = () => { if (conn === c) conn = null; setStatus("connecting"); retry(); };
+      const drop = () => { if (conn === c) conn = null; if (kicked) return; setStatus("connecting"); retry(); };
       c.on("close", drop);
       c.on("error", drop);
       setTimeout(() => { if (!c.open) { try { c.close(); } catch (e) {} drop(); } }, 7000);
@@ -163,6 +167,9 @@
 
   const params = new URLSearchParams(location.search);
   const forceLocal = params.has("local") || cfg.sync === "local";
+  // &room=something uses a separate PeerJS room (for practice runs that
+  // shouldn't touch the real game). Every device must use the same room.
+  if (/^[a-z0-9-]{4,40}$/i.test(params.get("room") || "")) cfg.peerRoom = params.get("room");
   window.KSS_SYNC = forceLocal ? "local" : cfg.sync;
   window.kssLoadScript = loadScript;
   // Connect for one role: "host" | "projector" | "p1" | "p2"

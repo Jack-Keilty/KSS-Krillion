@@ -88,6 +88,9 @@ window.KSSViews.player = async function (P) {
     if (showCard) {
       $("count").textContent = `Prompt ${game.index + 1} of ${total}`;
       $("prompt").textContent = game.prompt;
+    } else if (connState === "kicked") {
+      $("status").innerHTML = `<span class="big">🚫</span>The host removed this device from the game.`;
+      showFb("");
     } else if (connState !== "connected") {
       $("status").innerHTML = `<span class="big">📡</span><span class="dots">Connecting to the host</span>`;
     } else if (phase === "final") {
@@ -97,7 +100,8 @@ window.KSSViews.player = async function (P) {
       $("status").innerHTML = `<span class="big">🤿</span><span class="dots">Waiting for the host to start</span>`;
     }
 
-    if (locked()) showFb('<span class="fb ok">🔒 Answer locked in — wait for the next prompt</span>');
+    if (connState === "kicked") showFb("");
+    else if (locked()) showFb('<span class="fb ok">🔒 Answer locked in — wait for the next prompt</span>');
     else if (phase === "reveal") showFb('<span class="fb bad">Time’s up! Wait for the next prompt</span>');
 
     const can = canAnswer() && connState === "connected";
