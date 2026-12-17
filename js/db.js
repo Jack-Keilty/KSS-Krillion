@@ -36,9 +36,22 @@
     const load = () => {
       try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
     };
+    // If a listener writes while we're notifying (the host does: it reads an answer and
+    // writes the reply), start over with fresh data so nobody is handed an old snapshot last.
+    let notifying = false, again = false;
     const notify = () => {
-      const root = load();
-      listeners.forEach((l) => l.cb(clone(getAt(root, l.parts))));
+      if (notifying) { again = true; return; }
+      notifying = true;
+      try {
+        do {
+          again = false;
+          const root = load();
+          for (const l of listeners) {
+            l.cb(clone(getAt(root, l.parts)));
+            if (again) break;
+          }
+        } while (again);
+      } finally { notifying = false; }
     };
     channel.onmessage = notify;
     function write(fn) {

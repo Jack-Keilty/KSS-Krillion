@@ -31,7 +31,8 @@ answers are checked there.
    - On the list: locked in.
    - Close spelling ("rudolf"): the box shows **"rudolf" → "Rudolph"**. DIVE or Enter again confirms, or they can edit it.
    - Not on the list: "No match — try again" (they can keep trying until time runs out).
-4. The prompt ends when both players have locked in or the timer runs out. No answer = 0.
+   - Locked in: "🔒 Locked in! Waiting for [other player]".
+4. The prompt ends the moment both players have locked in, or when the timer runs out. No answer = 0.
 5. The projector shows both answers and the divers sink. Click **Start prompt 2**, and so on.
 6. After prompt 7, click **Show final results**.
 
@@ -47,8 +48,11 @@ and the player's answers so far are kept. Reloading the page on the right Chrome
 **Practice runs:** add `&room=` plus any name to every link (for example `?role=host&room=practice1`
 and `?role=player1&room=practice1`). That uses a separate room, so a practice game never touches the real one.
 
-**Live vs reveal:** the checkbox at the top decides whether the projector shows answers as soon as
-they lock in, or waits until time's up.
+**Live vs reveal:** the checkbox at the top decides whether the projector shows what players are
+typing and their answers as they lock in, or hides both until time's up.
+
+**Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
+unlocks that player so they can answer again.
 
 ## Editing questions
 

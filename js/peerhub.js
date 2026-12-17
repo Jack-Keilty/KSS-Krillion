@@ -24,7 +24,7 @@ window.KSSHub = {
     }
 
     // the only things a player is allowed to write
-    const allowed = (p, path) => path === "sub/" + p || path === "presence/" + p;
+    const allowed = (p, path) => path === "sub/" + p || path === "presence/" + p || path === "typing/" + p;
 
     function push(conn) {
       if (!conn.open || !conn.kssP) return;
@@ -32,7 +32,8 @@ window.KSSHub = {
       conn.send({
         t: "state",
         clock: Date.now(),
-        data: { game: last.game || null, names: last.names || null, fb: { [p]: (last.fb && last.fb[p]) || null } },
+        data: { game: last.game || null, names: last.names || null, locks: last.locks || null,
+                fb: { [p]: (last.fb && last.fb[p]) || null } },
       });
     }
 

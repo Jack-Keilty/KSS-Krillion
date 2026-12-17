@@ -24,9 +24,12 @@ window.KSSViews.host = async function () {
   const res = (p, i) => S.res && S.res[p] && S.res[p]["q" + i];
 
   // ---------- answer processing ----------
+  const handled = new Set();
   function handleSub(p, sub) {
     if (!sub) return;
     if (S.fb && S.fb[p] && S.fb[p].id === sub.id) return;   // already answered this attempt
+    if (handled.has(sub.id)) return;                         // (e.g. after the host reopened it)
+    handled.add(sub.id);
     const g = S.game;
     const reply = (status, extra) => db.set("fb/" + p, Object.assign({ id: sub.id, q: sub.q, status }, extra || {}));
     if (!g || g.phase !== "prompt" || sub.q !== g.index || db.now() > g.endsAt + 1500) return reply("closed");
@@ -46,6 +49,7 @@ window.KSSViews.host = async function () {
     db.update("", {
       [`res/${p}/q${i}`]: { answer: answer || null, tier: tier || null, points, raw: raw || "" },
       [`fb/${p}`]: { id: id || "host-" + Date.now(), q: i, status: "locked" },
+      [`locks/${p}`]: i,   // public "has answered" flag, so the other player can be told
     });
   }
 
@@ -55,6 +59,8 @@ window.KSSViews.host = async function () {
     db.update("", {
       game: { phase: "prompt", index: i, total: N, prompt: Q[i].prompt,
               endsAt: db.now() + cfg.secondsPerPrompt * 1000, live: S.game.live },
+      typing: null,
+      locks: null,
     });
   }
   let endedIndex = null;
@@ -88,8 +94,14 @@ window.KSSViews.host = async function () {
     const last = attempts[p][attempts[p].length - 1];
     const raw = cur.raw || (last ? last.text : "");
     if (tier === "zero") {
-      const keep = S.game.phase === "prompt" ? null : { answer: cur.answer || null, tier: null, points: 0, raw };
-      db.update("", { [`res/${p}/q${i}`]: keep });
+      const open = S.game.phase === "prompt";
+      const keep = open ? null : { answer: cur.answer || null, tier: null, points: 0, raw };
+      const upd = { [`res/${p}/q${i}`]: keep };
+      if (open) {   // reopen the prompt for this player so they can answer again
+        upd[`locks/${p}`] = null;
+        upd[`fb/${p}`] = { id: "host-reopen-" + Date.now(), q: i, status: "reopen" };
+      }
+      db.update("", upd);
       return;
     }
     const answer = cur.answer || raw || "(host decision)";
@@ -213,6 +225,8 @@ window.KSSViews.host = async function () {
     S = root || {};
     if (!S.game) { db.set("game", { phase: "lobby", total: N, live: cfg.liveAnswersOnScreen }); return; }
     for (const p of PLAYERS) handleSub(p, S.sub && S.sub[p]);
+    // end the prompt the moment both players have locked in (don't wait for the timer tick)
+    if (S.game.phase === "prompt" && PLAYERS.every((p) => res(p, S.game.index))) endPrompt();
     render();
   });
   setInterval(() => { if (S.game) { render(); } }, 500);

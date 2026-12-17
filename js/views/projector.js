@@ -51,7 +51,10 @@ window.KSSViews.projector = async function () {
       if (active) {
         const r = res(p, g.index);
         const showAns = g.phase === "reveal" || g.live;
-        if (!r) html = `<div class="ans muted"><span class="dots">Thinking</span></div>`;
+        const ty = S.typing && S.typing[p];
+        const typed = g.phase === "prompt" && g.live && ty && ty.q === g.index ? ty.text : "";
+        if (!r && typed) html = `<div class="ans typing">${esc(typed)}<span class="caret"></span></div><div class="sub">typing…</div>`;
+        else if (!r) html = `<div class="ans muted"><span class="dots">Thinking</span></div>`;
         else if (!showAns) html = `<div class="ans">🔒 Locked in</div><div class="sub">Answer revealed when time is up</div>`;
         else if (r.tier) {
           const t = TIERS[r.tier];

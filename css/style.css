@@ -61,6 +61,7 @@ button { font: inherit; cursor: pointer; }
 .fb.suggest .to { color: var(--accent); }
 .fb.suggest small { display: block; color: var(--muted); font-weight: 500; margin-top: 4px; }
 .fb.ok { background: rgba(16, 185, 129, 0.9); color: #022c22; }
+.fb.wait { background: var(--panel); border: 1px solid var(--panel-line); color: var(--muted); }
 
 .answer-bar { display: flex; gap: 12px; align-items: center; padding: 14px 20px 22px; max-width: 900px; width: 100%; margin: 0 auto; }
 .timer { position: relative; width: 64px; height: 64px; flex: none; }
@@ -145,3 +146,6 @@ button { font: inherit; cursor: pointer; }
 .launch .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .launch .roles a { margin: 0; }
 .launch { overflow: auto; }
+.ans.typing { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caret { display: inline-block; width: 3px; height: 1em; margin-left: 3px; vertical-align: -0.12em; background: var(--accent); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }

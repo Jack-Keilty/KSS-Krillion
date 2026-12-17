@@ -12,10 +12,14 @@ window.KSSViews.player = async function (P) {
   }
   let connState = db.onStatus ? "connecting" : "connected";
 
-  let game = null, names = {}, fb = null;
+  let game = null, names = {}, fb = null, locks = {};
+  const OPP = P === "p1" ? "p2" : "p1";
+  const oppName = () => names[OPP] || (OPP === "p1" ? "Player 1" : "Player 2");
+  const oppLocked = () => game && locks && locks[OPP] === game.index;
   let pending = null;          // id of an attempt awaiting the host's reply
   let pendingTimer = null;
   let lastSentText = "";
+  let seenFb = null;
   let lastIndex = null, lastPhase = null;
 
 
@@ -30,6 +34,7 @@ window.KSSViews.player = async function (P) {
     pending = Math.random().toString(36).slice(2, 10);
     lastSentText = text;
     db.set("sub/" + P, { id: pending, q: game.index, text, at: db.now() });
+    showFb('<span class="fb wait"><span class="dots">Diving</span></span>');   // instant response
     render();
     clearTimeout(pendingTimer);
     pendingTimer = setTimeout(() => {
@@ -37,16 +42,35 @@ window.KSSViews.player = async function (P) {
     }, 5000);
   });
 
-  function showFb(html) { $("feedback").innerHTML = html; }
+  function showFb(html) { if ($("feedback").innerHTML !== html) $("feedback").innerHTML = html; }
+
+  // live typing for the projector (throttled so the network isn't flooded)
+  let typingT = null, typingSent = null;
+  function sendTyping() {
+    if (typingT) return;
+    typingT = setTimeout(() => {
+      typingT = null;
+      if (!game || game.phase !== "prompt") return;
+      const text = locked() ? "" : $("input").value.slice(0, 60);
+      const key = game.index + ":" + text;
+      if (key === typingSent) return;
+      typingSent = key;
+      db.set("typing/" + P, { q: game.index, text });
+    }, 120);
+  }
+  $("input").addEventListener("input", sendTyping);
 
   function onFeedback() {
     if (!fb || !game || fb.q !== game.index) return;
+    if (fb.id === seenFb) return;   // the host re-sends its state; handle each reply once
+    seenFb = fb.id;
     if (pending && fb.id === pending) { pending = null; clearTimeout(pendingTimer); }
-    else if (fb.status !== "locked" && fb.status !== "timeout") return; // stale reply
+    else if (fb.status !== "locked" && fb.status !== "timeout" && fb.status !== "reopen") return; // stale reply
     if (fb.status === "suggest") {
       showFb(`<span class="fb suggest"><span class="from">“${esc(lastSentText)}”</span> → <span class="to">“${esc(fb.text)}”</span>
               <small>Press Enter or DIVE again to confirm · or edit</small></span>`);
       $("input").value = fb.text;
+      sendTyping();
       $("input").focus();
       $("input").select();
     } else if (fb.status === "nomatch") {
@@ -54,6 +78,9 @@ window.KSSViews.player = async function (P) {
       $("input").select();
     } else if (fb.status === "empty") {
       showFb('<span class="fb bad">Type an answer first</span>');
+    } else if (fb.status === "reopen") {
+      showFb('<span class="fb bad">The host reopened your answer. Try again!</span>');
+      setTimeout(() => $("input").focus(), 50);
     } else if (fb.status === "closed") {
       showFb('<span class="fb bad">Time’s up!</span>');
     }
@@ -101,7 +128,9 @@ window.KSSViews.player = async function (P) {
     }
 
     if (connState === "kicked") showFb("");
-    else if (locked()) showFb('<span class="fb ok">🔒 Answer locked in — wait for the next prompt</span>');
+    else if (phase === "prompt" && locked())
+      showFb(`<span class="fb ok">🔒 Locked in! <span class="dots">Waiting for ${esc(oppName())}</span></span>`);
+    else if (phase === "reveal" && locked()) showFb('<span class="fb ok">🔒 Both answers are in. Wait for the next prompt</span>');
     else if (phase === "reveal") showFb('<span class="fb bad">Time’s up! Wait for the next prompt</span>');
 
     const can = canAnswer() && connState === "connected";
@@ -126,6 +155,7 @@ window.KSSViews.player = async function (P) {
   if (db.onStatus) db.onStatus((s) => { connState = s; render(); });
   db.on("game", (g) => { game = g; render(); });
   db.on("names", (n) => { names = n || {}; render(); });
+  db.on("locks", (l) => { locks = l || {}; render(); });
   db.on("fb/" + P, (f) => { fb = f; onFeedback(); render(); });
 
   // heartbeat so the host can see we're connected
