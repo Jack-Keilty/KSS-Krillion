@@ -3,6 +3,23 @@ window.KSSViews.projector = async function () {
   const cfg = KSS_CONFIG, TIERS = KSS_TIERS, { esc } = KSSUI;
   const $ = (id) => document.getElementById(id);
   KSSUI.bubbles(18);
+  // Each player's half of the screen is their own water: light at the surface,
+  // darker the deeper they dive.
+  const seas = document.createElement("div");
+  seas.className = "seas";
+  seas.innerHTML = '<div class="sea" id="sea1"></div><div class="sea" id="sea2"></div>';
+  document.body.prepend(seas);
+  const WATER = [ // [metres, colour]
+    [0, [92, 184, 230]], [400, [48, 140, 200]], [1000, [26, 98, 160]],
+    [2000, [14, 60, 112]], [3500, [7, 30, 66]], [5500, [3, 12, 30]], [7000, [1, 5, 12]],
+  ];
+  function waterAt(m) {
+    let i = 0;
+    while (i < WATER.length - 2 && m > WATER[i + 1][0]) i++;
+    const [m0, c0] = WATER[i], [m1, c1] = WATER[i + 1];
+    const t = Math.max(0, Math.min(1, (m - m0) / (m1 - m0)));
+    return "rgb(" + c0.map((v, j) => Math.round(v + (c1[j] - v) * t)).join(",") + ")";
+  }
   $("logo").innerHTML = esc(cfg.title).replace(/^KSS/, "<b>KSS</b>");
   let db;
   try { db = await kssConnect("projector"); }
@@ -97,6 +114,7 @@ window.KSSViews.projector = async function () {
     const h = $("ocean").clientHeight - 80; // leave room for the diver itself
     ["p1", "p2"].forEach((p, k) => {
       $("d" + (k + 1)).style.transform = `translate(-50%, ${Math.max(0, (depth[p] / scale) * h)}px)`;
+      $("sea" + (k + 1)).style.backgroundColor = waterAt(depth[p]);
     });
     tick();
   }

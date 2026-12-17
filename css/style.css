@@ -153,3 +153,16 @@ button { font: inherit; cursor: pointer; }
 .conn-note .panel { padding: 30px 44px; text-align: center; font-size: 1.6rem; font-weight: 700; background: rgba(4, 20, 38, 0.97); }
 .conn-note .big { display: block; font-size: 3rem; margin-bottom: 10px; }
 .conn-note small { display: block; margin-top: 12px; font-size: 1rem; font-weight: 500; color: var(--muted); }
+/* projector: one column of water per player, coloured by that player's depth */
+.seas { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; z-index: 0; pointer-events: none; }
+.sea { background-color: rgb(92, 184, 230); transition: background-color 2.2s ease; position: relative; }
+.sea::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.35) 100%); }
+.sea + .sea { border-left: 1px solid rgba(186, 230, 253, 0.12); }
+/* keep projector text readable on the light surface water */
+.screen .topbar, .screen .lane-head, .ruler .tick span { text-shadow: 0 1px 3px rgba(0, 20, 40, 0.75), 0 0 12px rgba(0, 20, 40, 0.35); }
+.screen .topbar .eyebrow { color: #fff; }
+.screen .logo b { color: #fff; }
+.screen .lane-head .depth { color: #fff; }
+.ruler .tick span { color: #e6f4ff; }
+.ruler { border-left-color: rgba(255, 255, 255, 0.45); }
+.ruler .tick { border-top-color: rgba(255, 255, 255, 0.6); }
