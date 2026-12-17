@@ -77,14 +77,15 @@ The school colour is `--accent` at the top of `css/style.css`.
 
 ## How the devices connect (PeerJS, no accounts)
 
-The host page on your computer is the hub. The two Chromebooks connect straight to it using
-PeerJS. A free public PeerJS server only helps them find each other. The projector page talks
-to the host page inside your browser, so **open the host and projector pages in the same browser
-on your computer**. Use the host page's "Open projector screen" button and drag that window
-onto the projector.
+The host page on your computer is the hub. The two Chromebooks and the projector connect straight
+to it using PeerJS. A free public PeerJS server only helps them find each other. The projector can
+be any device or browser: a window on your computer (use the host page's "Open projector screen"
+button and drag it onto the projector), or a separate computer plugged into the projector.
 
-- The host page shows a green dot with **"Chromebooks can connect"** when it's ready, plus a green
-  "connected" next to each player.
+- The host page shows a green dot with **"Chromebooks can connect"** when it's ready, a green
+  "connected" next to each player, and "📽️ projector connected".
+- Until the projector reaches the host, it shows "Connecting to the host…". If that doesn't go away,
+  check that the host page is open, and that both use the same link (and the same `&room=`, if you used one).
 - If a Chromebook or your computer drops out, it reconnects on its own and picks up the current prompt.
 - Keep the host page open for the whole game. If it closes, the Chromebooks wait until it's back.
   Scores are saved in your browser, so reopening the host page continues the same game.
@@ -101,7 +102,7 @@ it as `js/vendor/peerjs.min.js`. The game checks there first.
 
 ## Testing on one computer
 
-Open the site four times in tabs of the same browser and pick a different role in each.
+Open the site four times in browser tabs and pick a different role in each.
 The player tabs connect through PeerJS exactly like the Chromebooks will. To test with no
 internet at all, add `?local` to every link (for example `?role=player1&local`).
 

@@ -4,7 +4,18 @@ window.KSSViews.projector = async function () {
   const $ = (id) => document.getElementById(id);
   KSSUI.bubbles(18);
   $("logo").innerHTML = esc(cfg.title).replace(/^KSS/, "<b>KSS</b>");
-  const db = await kssConnect("projector");
+  let db;
+  try { db = await kssConnect("projector"); }
+  catch (e) { $("prompt").textContent = "Couldn’t load the game’s connection code. Is this computer online?"; return; }
+  // big notice while we can't reach the host page (otherwise the screen would just look frozen)
+  if (db.onStatus) {
+    const note = document.createElement("div");
+    note.className = "conn-note";
+    note.innerHTML = `<div class="panel"><span class="big">📡</span><span class="dots">Connecting to the host</span>
+      <small>Open the Host page on the host computer. Same link, same <b>&room=</b> if you used one.</small></div>`;
+    document.body.appendChild(note);
+    db.onStatus((s) => note.classList.toggle("hidden", s === "connected"));
+  }
   let S = {};
   const prevCard = { p1: "", p2: "" };
   let scale = 2000;

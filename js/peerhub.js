@@ -2,6 +2,8 @@
 // The Chromebooks connect here. Each one only receives what a contestant may see:
 // the game state, the player names, and its OWN answer feedback. Never answers,
 // tiers, scores or the other player's attempts.
+// The projector also connects here (from any device). It gets the audience view:
+// answers, tiers, scores and live typing, but no answer list, and it can't change anything.
 window.KSSHub = {
   start(db, onStatus, onDevices) {
     const cfg = window.KSS_CONFIG;
@@ -13,7 +15,7 @@ window.KSSHub = {
 
     function report() {
       if (!onDevices) return;
-      const count = { p1: 0, p2: 0 };
+      const count = { p1: 0, p2: 0, projector: 0 };
       conns.forEach((c) => { if (c.open && c.kssP) count[c.kssP]++; });
       onDevices(count);
     }
@@ -24,11 +26,17 @@ window.KSSHub = {
     }
 
     // the only things a player is allowed to write
-    const allowed = (p, path) => path === "sub/" + p || path === "presence/" + p || path === "typing/" + p;
+    const allowed = (p, path) => p !== "projector" && (path === "sub/" + p || path === "presence/" + p || path === "typing/" + p);
 
     function push(conn) {
       if (!conn.open || !conn.kssP) return;
       const p = conn.kssP;
+      if (p === "projector") {
+        conn.send({ t: "state", clock: Date.now(), data: {
+          game: last.game || null, names: last.names || null, res: last.res || null,
+          typing: last.typing || null, locks: last.locks || null } });
+        return;
+      }
       conn.send({
         t: "state",
         clock: Date.now(),
@@ -47,7 +55,8 @@ window.KSSHub = {
           if (!m) return;
           if (m.t === "hello") {
             if (blocked.has(conn.peer)) return boot(conn);
-            conn.kssP = m.p === "p2" ? "p2" : "p1"; push(conn); report();
+            conn.kssP = m.p === "p2" ? "p2" : m.p === "projector" ? "projector" : "p1";
+            push(conn); report();
           }
           else if (m.t === "set" && conn.kssP && allowed(conn.kssP, m.path)) db.set(m.path, m.val);
         });

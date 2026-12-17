@@ -193,8 +193,8 @@
       await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`);
       return FirebaseDB(cfg.firebase);
     }
-    // PeerJS: players connect to the host. The host and projector share LocalDB.
-    if (!forceLocal && cfg.sync === "peerjs" && (role === "p1" || role === "p2")) {
+    // PeerJS: players and the projector connect to the host page, from any device.
+    if (!forceLocal && cfg.sync === "peerjs" && (role === "p1" || role === "p2" || role === "projector")) {
       await window.kssLoadPeerJS();
       return PeerClientDB(role);
     }

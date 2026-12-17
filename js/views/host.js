@@ -110,7 +110,12 @@ window.KSSViews.host = async function () {
   }
 
   // ---------- UI ----------
-  $("openScreen").onclick = () => window.open("index.html?role=projector" + (KSS_SYNC === "local" && location.search.includes("local") ? "&local" : ""), "kss-projector");
+  // same link as this page (keeps &room= / &local), but as the projector
+  $("openScreen").onclick = () => {
+    const q = new URLSearchParams(location.search);
+    q.set("role", "projector");
+    window.open("index.html?" + q.toString(), "kss-projector");
+  };
   $("saveNames").onclick = () => db.set("names", { p1: $("n1").value.trim() || "Player 1", p2: $("n2").value.trim() || "Player 2" });
   $("live").onchange = () => db.set("game/live", $("live").checked);
   $("reset").onclick = resetGame;
@@ -132,6 +137,7 @@ window.KSSViews.host = async function () {
       const seen = S.presence && S.presence[p];
       const on = seen && db.now() - seen < 12000;
       const n = devices[p] || 0;
+      if (hub) $("projStat").textContent = devices.projector ? " · 📽️ projector connected" : " · 📽️ projector not connected";
       const label = !on ? "not connected" : n > 1 ? `connected · ⚠️ ${n} devices` : "connected";
       const html = `<span class="dot ${on ? "on" : ""}"></span>${label}` +
         (hub && (on || n) ? ` <button class="act alt" data-kick="${p}" style="padding:4px 10px;margin-left:6px">Kick</button>` : "");
