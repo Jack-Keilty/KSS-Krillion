@@ -95,10 +95,10 @@ window.KSSSea = (function () {
     const f = m / 22, t = f - Math.floor(f), a = n(f), b = n(f + 1);
     return base + (a + (b - a) * t) * 26;
   }
-  function paint(ctx, W, H, d) {
+  function paint(ctx, W, H, d, ky = KRILL_Y) {
     if (!clusters) makeClusters();
-    const topM = d - KRILL_Y / PX_PER_M, botM = topM + H / PX_PER_M;
-    const yOf = (m) => KRILL_Y + (m - d) * PX_PER_M;
+    const topM = d - ky / PX_PER_M, botM = topM + H / PX_PER_M;
+    const yOf = (m) => ky + (m - d) * PX_PER_M;
     const surfY = yOf(0);
     // water: smooth gradient for exactly the depths on screen
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -170,13 +170,15 @@ window.KSSSea = (function () {
 
 window.KSSLane = {
   // el: an empty .lane box (440×704). side "left" = gauge on the left (player 1), "right" = mirrored (player 2)
-  create(el, { side = "left", krill = "assets/krill-p1.png" } = {}) {
-    const cfg = KSS_CONFIG, PX = KSSSea.PX_PER_M, KRILL_Y = 272, LANE_H = 704, LANE_W = 440;
+  // w, h: the lane's size; ky: the krill's line; kx: the krill's centre (defaults fit the projector)
+  create(el, { side = "left", krill = "assets/krill-p1.png", w = 440, h = 704, ky = 272, kx: kxOpt } = {}) {
+    const cfg = KSS_CONFIG, PX = KSSSea.PX_PER_M, KRILL_Y = ky, LANE_H = h, LANE_W = w;
     const right = side === "right";
     // canvas resolution: sharper on big or high-density screens, capped for slow Chromebooks
     const RES = Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * innerHeight / 900));
-    const kx = right ? 176 : 264;   // krill centre in the lane
+    const kx = kxOpt != null ? kxOpt : right ? w - 264 : 264;   // krill centre in the lane
     el.classList.add("lane", right ? "right" : "left");
+    el.style.setProperty("--lw", w + "px"); el.style.setProperty("--lh", h + "px"); el.style.setProperty("--ky", ky + "px");
     el.innerHTML = `
       <canvas class="sea-cv" width="${LANE_W * RES}" height="${LANE_H * RES}"></canvas>
       <div class="rays"></div>
@@ -270,7 +272,7 @@ window.KSSLane = {
     function frame(now) {
       const d = Math.max(0, depth(now));
       const key = Math.round(d * PX * 2) + ":" + KSSSea.ver;   // repaint only when the view has moved
-      if (last.paint !== key) { last.paint = key; KSSSea.paint(ctx, LANE_W, LANE_H, d); }
+      if (last.paint !== key) { last.paint = key; KSSSea.paint(ctx, LANE_W, LANE_H, d, KRILL_Y); }
       // the number skips the wind-up and the overshoot: it counts up during the dive and then holds
       const lo = Math.min(anim.from, anim.to), hi = Math.max(anim.from, anim.to);
       const shown = now >= anim.t0 + anim.a + anim.m ? anim.to : Math.min(hi, Math.max(lo, d));

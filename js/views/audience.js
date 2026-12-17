@@ -12,9 +12,13 @@ window.KSSViews.audience = async function () {
   // &pid= lets several test players share one browser
   const KEY = "kss-aud-me:" + cfg.peerRoom + (KSS_SYNC === "local" ? ":local" : "") + (params.get("pid") ? ":" + params.get("pid") : "");
 
-  KSSUI.fitStage($("stage"), 480, 960);
+  // The stage is 480 wide and as tall as the phone's shape allows, so the ocean fills the screen
+  // edge to edge; the prompt, answer box and messages float over it.
+  const STAGE_H = Math.round(Math.min(1100, Math.max(800, 480 * innerHeight / Math.max(1, innerWidth))));
+  KSSUI.fitStage($("stage"), 480, STAGE_H);
   document.querySelector(".aud-title").textContent = cfg.title;
-  const lane = KSSLane.create($("lane"), { side: "left", krill: "assets/krill-p1.png" });
+  const lane = KSSLane.create($("lane"), { side: "left", krill: "assets/krill-p1.png",
+    w: 480, h: STAGE_H, ky: Math.round(STAGE_H * 0.66), kx: 284 });
   (function loop(now) { lane.frame(now); requestAnimationFrame(loop); })(performance.now());
 
   const fresh = (name = "", epoch = null) => ({
