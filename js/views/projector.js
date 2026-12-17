@@ -35,10 +35,9 @@ window.KSSViews.projector = async function () {
   }
   let S = {};
   const prevCard = { p1: "", p2: "" };
-  let scale = 2000;
   let firstRender = true;
   const shownKey = { p1: null, p2: null };   // which answer each diver has already "fallen" for
-  const shownDepth = { p1: 0, p2: 0 };       // depth number currently on screen (for the count-up)
+  const tagName = { p1: "", p2: "" };
 
   // ---------- effects ----------
   const fxLayer = document.createElement("div");
@@ -47,26 +46,111 @@ window.KSSViews.projector = async function () {
   const rand = (a, b) => a + Math.random() * (b - a);
   const lanePct = (p) => (p === "p1" ? 25 : 75);
 
-  const countRun = { p1: 0, p2: 0 };
-  function countUp(p, to) {
-    const from = shownDepth[p], n = p === "p1" ? 1 : 2, t0 = performance.now(), dur = 2200;
-    const run = ++countRun[p];   // a newer count-up cancels this one
-    shownDepth[p] = to;
-    const nm = $("name" + n).textContent;
-    const show = (m) => {
-      $("depth" + n).textContent = KSSUI.fmtDepth(m);
-      $("t" + n).textContent = `${nm} · ${KSSUI.fmtDepth(m)}`;
-    };
-    const step = (now) => {
-      if (run !== countRun[p]) return;
-      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
-      show(from + (to - from) * e);
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-    // animations pause in hidden windows: make sure the final number always lands
-    setTimeout(() => { if (run === countRun[p]) show(to); }, dur + 100);
+  // ---------- dive animation ----------
+  // Each diver eases from its old depth to its new one. Everything on screen (depth numbers,
+  // camera, scales, water colour, mini map) is drawn from these animated depths every frame.
+  const anim = { p1: { from: 0, to: 0, t0: 0, dur: 1 }, p2: { from: 0, to: 0, t0: 0, dur: 1 } };
+  function setTarget(p, to, instant) {
+    const now = performance.now(), from = instant ? to : curDepth(p, now);
+    const dur = instant ? 1 : Math.min(4500, 1500 + Math.abs(to - from) * 2.5);
+    anim[p] = { from, to, t0: now, dur };
   }
+  function curDepth(p, now) {
+    const a = anim[p], t = Math.min(1, Math.max(0, (now - a.t0) / a.dur));
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // ease in-out
+    return a.from + (a.to - a.from) * e;
+  }
+
+  // ---------- camera ----------
+  const VIEW_M = 50;          // the scale never shows more than 50 m at once
+  const DIVER_AT = 0.4;       // diver sits 40% of the way down its view
+  const SPLIT_FROM = 20, SPLIT_TO = 40;   // metres apart where the view starts / finishes splitting
+  const ocean = $("ocean");
+  const rulerC = $("ruler");
+  const mkRuler = (cls) => { const r = document.createElement("div"); r.className = "ruler " + cls; ocean.prepend(r); return r; };
+  const rulerL = mkRuler("side left"), rulerR = mkRuler("side right");
+  const mini = document.createElement("div");
+  mini.className = "minimap hidden";
+  mini.innerHTML = `<div class="mm-title">Depth map</div><div class="mm-lbl">Surface</div><div class="mm-track"><div class="mm-water"></div>
+    <div class="mm-win p1"></div><div class="mm-win p2"></div><div class="mm-dot p1"></div><div class="mm-dot p2"></div></div>
+    <div class="mm-lbl mm-max"></div>`;
+  ocean.appendChild(mini);
+  const snow = [1, 2].map((n) => { const d = document.createElement("div"); d.className = "snow"; $("sea" + n).appendChild(d); return d; });
+  const last = {};
+  const setIf = (key, el, prop, val) => { if (last[key] !== val) { last[key] = val; prop === "text" ? (el.textContent = val) : (el.style[prop] = val); } };
+
+  function drawRuler(el, key, top, pxPerM, show) {
+    setIf(key + "d", el, "display", show ? "" : "none");
+    if (!show) return;
+    const first = Math.floor(top / 5) * 5, want = [];
+    for (let m = Math.max(0, first); m <= top + VIEW_M + 5; m += 5) want.push(m);
+    while (el.childElementCount < want.length) {
+      const t = document.createElement("div"); t.className = "tick"; t.innerHTML = "<span></span>"; el.appendChild(t);
+    }
+    [...el.children].forEach((t, i) => {
+      const m = want[i];
+      if (m === undefined) { t.style.display = "none"; return; }
+      t.style.display = "";
+      t.style.transform = `translateY(${((m - top) * pxPerM).toFixed(1)}px)`;
+      t.classList.toggle("minor", m % 10 !== 0);
+      t.firstChild.textContent = m % 10 ? "" : m ? `-${m.toLocaleString()}m` : "Surface";
+    });
+  }
+
+  function niceMax(m) {
+    const steps = [100, 200, 250, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7000, 8000, 10000];
+    return steps.find((x) => x >= m) || Math.ceil(m / 1000) * 1000;
+  }
+
+  function frame(now) {
+    const d = { p1: curDepth("p1", now), p2: curDepth("p2", now) };
+    const H = ocean.clientHeight, W = ocean.clientWidth;
+    if (!H) return;
+    const pxPerM = H / VIEW_M;
+    const gap = Math.abs(d.p1 - d.p2), mid = (d.p1 + d.p2) / 2;
+    const split = Math.min(1, Math.max(0, (gap - SPLIT_FROM) / (SPLIT_TO - SPLIT_FROM)));
+    const camTop = {};
+    for (const p of ["p1", "p2"]) {
+      const centre = mid + (d[p] - mid) * split;
+      camTop[p] = Math.max(-VIEW_M * 0.12, centre - VIEW_M * DIVER_AT);
+    }
+    const oceanTop = ocean.getBoundingClientRect().top;
+
+    ["p1", "p2"].forEach((p, k) => {
+      const n = k + 1, m = Math.round(d[p]);
+      setIf("dl" + n, $("depth" + n), "text", KSSUI.fmtDepth(m));
+      setIf("tg" + n, $("t" + n), "text", `${tagName[p]} · ${KSSUI.fmtDepth(m)}`);
+      const y = (d[p] - camTop[p]) * pxPerM;
+      setIf("dv" + n, $("d" + n), "transform", `translate(-50%, ${y.toFixed(1)}px)`);
+      // this lane's water: a gradient from the depth at the top of the screen to the bottom
+      const topM = camTop[p] - oceanTop / pxPerM, botM = camTop[p] + (innerHeight - oceanTop) / pxPerM;
+      const grad = `linear-gradient(180deg, ${waterAt(Math.max(0, topM))}, ${waterAt(Math.max(0, (topM + botM) / 2))}, ${waterAt(Math.max(0, botM))})`;
+      setIf("sea" + n, $("sea" + n), "backgroundImage", grad);
+      // drifting specks move with the water so you can feel the dive
+      setIf("sn" + n, snow[k], "backgroundPosition", `0 ${(-(camTop[p] * pxPerM) % 240).toFixed(1)}px`);
+    });
+
+    const splitView = split > 0;
+    drawRuler(rulerC, "rc", camTop.p1, pxPerM, !splitView);
+    drawRuler(rulerL, "rl", camTop.p1, pxPerM, splitView);
+    drawRuler(rulerR, "rr", camTop.p2, pxPerM, splitView);
+
+    // mini map: only while the two cameras are apart
+    mini.classList.toggle("hidden", !splitView);
+    if (splitView) {
+      const max = niceMax(Math.max(d.p1, d.p2, anim.p1.to, anim.p2.to) * 1.15);
+      setIf("mmx", mini.querySelector(".mm-max"), "text", `-${max.toLocaleString()}m`);
+      const stops = [0, 0.25, 0.5, 0.75, 1].map((f) => `${waterAt(max * f)} ${f * 100}%`).join(",");
+      setIf("mmw", mini.querySelector(".mm-water"), "background", `linear-gradient(180deg, ${stops})`);
+      for (const p of ["p1", "p2"]) {
+        const pct = (v) => `${Math.min(100, Math.max(0, (v / max) * 100)).toFixed(2)}%`;
+        setIf("mmd" + p, mini.querySelector(".mm-dot." + p), "top", pct(d[p]));
+        setIf("mmwt" + p, mini.querySelector(".mm-win." + p), "top", pct(Math.max(0, camTop[p])));
+        setIf("mmwh" + p, mini.querySelector(".mm-win." + p), "height", `max(3px, ${((VIEW_M / max) * 100).toFixed(2)}%)`);
+      }
+    }
+  }
+  (function loop(now) { frame(now); requestAnimationFrame(loop); })(performance.now());
 
   // a trail of bubbles that follows the diver while it sinks
   function bubbleTrail(p) {
@@ -86,13 +170,13 @@ window.KSSViews.projector = async function () {
         fxLayer.appendChild(b);
         setTimeout(() => b.remove(), 2100);
       }
-      if (++ticks > 16) clearInterval(iv);
+      if (++ticks > Math.max(16, anim[p].dur / 130)) clearInterval(iv);
     }, 130);
   }
 
   function celebrate(p, r) {
     const n = p === "p1" ? 1 : 2;
-    const t = r && r.tier ? TIERS[r.tier] : null;
+    const t = r && r.tier ? KSSUI.tier(r.tier) : null;
     const color = t ? t.color : "#94a3b8";   // grey for no match / no answer
     const pts = r ? r.points || 0 : 0;
 
@@ -193,13 +277,10 @@ window.KSSViews.projector = async function () {
     ["p1", "p2"].forEach((p, k) => {
       const n = k + 1;
       $("name" + n).textContent = nm(p);
-      if (firstRender || depth[p] < shownDepth[p]) {   // jump straight there (page load / new game)
-        countRun[p]++;
-        shownDepth[p] = depth[p];
-        $("depth" + n).textContent = KSSUI.fmtDepth(depth[p]);
-        $("t" + n).textContent = `${nm(p)} · ${KSSUI.fmtDepth(depth[p])}`;
-      } else if (depth[p] !== shownDepth[p]) countUp(p, depth[p]);
-      else $("t" + n).textContent = `${nm(p)} · ${KSSUI.fmtDepth(depth[p])}`;
+      tagName[p] = nm(p);
+      // jump straight there on page load / new game; otherwise dive smoothly
+      if (firstRender || depth[p] < anim[p].to) setTarget(p, depth[p], true);
+      else if (depth[p] !== anim[p].to) setTarget(p, depth[p], false);
       let html = "";
       if (active) {
         const r = res(p, g.index);
@@ -210,7 +291,7 @@ window.KSSViews.projector = async function () {
         else if (!r) html = `<div class="ans muted"><span class="dots">Thinking</span></div>`;
         else if (!showAns) html = `<div class="ans">🔒 Locked in</div><div class="sub">Answer revealed when time is up</div>`;
         else if (r.tier) {
-          const t = TIERS[r.tier];
+          const t = KSSUI.tier(r.tier);
           html = `<div class="ans">“${esc(r.answer)}”</div>
                   <div><span class="badge" style="background:${t.color}">${t.name.toUpperCase()}</span>
                   <span class="sub">+${r.points} pts · dive ${(r.points * cfg.metersPerPoint).toLocaleString()}m</span></div>`;
@@ -225,25 +306,12 @@ window.KSSViews.projector = async function () {
       }
     });
 
-    // ocean scale: grows as the divers go deeper
-    const deepest = Math.max(depth.p1, depth.p2);
-    const want = Math.max(2000, Math.ceil((deepest * 1.25) / 1000) * 1000);
-    if (want !== scale || force || !$("ruler").childElementCount) {
-      scale = want;
-      const step = scale <= 2000 ? 250 : scale <= 4000 ? 500 : 1000;
-      let ticks = "";
-      for (let m = 0; m <= scale; m += step)
-        ticks += `<div class="tick" style="top:${(m / scale) * 100}%"><span>${m ? "-" + m.toLocaleString() + "m" : "Surface"}</span></div>`;
-      $("ruler").innerHTML = ticks;
-    }
-    const h = $("ocean").clientHeight - 80; // leave room for the diver itself
-    ["p1", "p2"].forEach((p, k) => {
-      $("d" + (k + 1)).style.transform = `translate(-50%, ${Math.max(0, (depth[p] / scale) * h)}px)`;
-      $("sea" + (k + 1)).style.backgroundColor = waterAt(depth[p]);
+    ["p1", "p2"].forEach((p) => {
       // a new answer just became visible: fall + effects
       if (newKey[p] && newKey[p] !== shownKey[p] && !firstRender) celebrate(p, res(p, g.index));
       shownKey[p] = newKey[p];
     });
+    frame(performance.now());
     if (S.game) firstRender = false;   // don't replay effects for answers that were already in
     tick();
   }
@@ -254,6 +322,7 @@ window.KSSViews.projector = async function () {
     const on = g && g.phase === "prompt";
     $("timer").textContent = on ? secs : g && g.phase === "reveal" ? "TIME" : "";
     $("timer").classList.toggle("low", on && secs <= 10);
+    frame(performance.now());
   }
   setInterval(tick, 250);
   db.on("", (root) => { S = root || {}; render(); });

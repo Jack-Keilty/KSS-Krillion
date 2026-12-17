@@ -97,17 +97,17 @@ button { font: inherit; cursor: pointer; }
 .ans-card .sub { color: var(--muted); font-weight: 600; font-size: 1.1rem; }
 .ans-card.pop { animation: pop 0.45s ease-out; }
 @keyframes pop { 0% { transform: scale(0.9); opacity: 0.2; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
-.ocean { position: relative; margin: 14px 32px 28px; min-height: 0; }
+.ocean { position: relative; margin: 14px 32px 28px; min-height: 0; overflow: hidden; }
 .diver {
   position: absolute; top: 0; transform: translate(-50%, 0);
-  transition: transform 2.2s cubic-bezier(.3,.7,.3,1);
   display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;
 }
 .diver .icon { font-size: 3rem; line-height: 1; }
 .diver .tag { background: var(--panel); border: 2px solid var(--accent); border-radius: 8px; padding: 2px 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .diver.p2 .tag { border-color: var(--accent-2); }
 .ruler { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid rgba(186,230,253,0.35); }
-.ruler .tick { position: absolute; left: -10px; width: 20px; border-top: 2px solid rgba(186,230,253,0.5); }
+.ruler .tick { position: absolute; top: 0; left: -10px; width: 20px; border-top: 2px solid rgba(186,230,253,0.5); }
+.ruler .tick.minor { left: -5px; width: 10px; }
 .ruler .tick span { position: absolute; left: 28px; top: -0.75em; font-size: 0.95rem; color: var(--muted); white-space: nowrap; }
 .dots::after { content: "…"; animation: dots 1.2s steps(4) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
@@ -155,7 +155,7 @@ button { font: inherit; cursor: pointer; }
 .conn-note small { display: block; margin-top: 12px; font-size: 1rem; font-weight: 500; color: var(--muted); }
 /* projector: one column of water per player, coloured by that player's depth */
 .seas { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; z-index: 0; pointer-events: none; }
-.sea { background-color: rgb(92, 184, 230); transition: background-color 2.2s ease; position: relative; }
+.sea { background-color: rgb(92, 184, 230); position: relative; overflow: hidden; }
 .sea::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.35) 100%); }
 .sea + .sea { border-left: 1px solid rgba(186, 230, 253, 0.12); }
 /* keep projector text readable on the light surface water */
@@ -205,3 +205,32 @@ button { font: inherit; cursor: pointer; }
 .config-problems { background: #3b0d12; border: 2px solid #f87171; color: #fecaca; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; }
 .config-problems ul { margin: 6px 0 0 18px; padding: 0; }
 .config-problems code { color: #fff; }
+
+/* ---------- projector camera: side scales, drifting specks, mini map ---------- */
+.ruler.side.left { left: 3%; }
+.ruler.side.right { left: auto; right: 3%; border-left: 0; border-right: 2px solid rgba(255, 255, 255, 0.45); }
+.ruler.side.right .tick { left: auto; right: -10px; }
+.ruler.side.right .tick.minor { right: -5px; }
+.ruler.side.right .tick span { left: auto; right: 28px; }
+.snow { position: absolute; inset: 0; opacity: 0.55; pointer-events: none;
+  background-image:
+    radial-gradient(circle at 20px 30px, rgba(255,255,255,0.7) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 130px 90px, rgba(255,255,255,0.5) 1px, transparent 2px),
+    radial-gradient(circle at 75px 170px, rgba(255,255,255,0.6) 2px, transparent 3px),
+    radial-gradient(circle at 190px 210px, rgba(255,255,255,0.45) 1px, transparent 2px);
+  background-size: 240px 240px; }
+.minimap { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 2; width: 116px;
+  padding: 8px 10px; background: rgba(8, 20, 40, 0.78); border: 1px solid rgba(186, 230, 253, 0.35); border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+.minimap.hidden { display: none; }
+.mm-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #cfe8ff; }
+.mm-track { position: relative; width: 44px; height: min(26vh, 220px); border-radius: 8px; overflow: visible; }
+.mm-water { position: absolute; inset: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); }
+.mm-dot { position: absolute; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%);
+  border: 2px solid #fff; box-shadow: 0 0 10px rgba(0,0,0,0.6); }
+.mm-dot.p1 { left: 30%; background: var(--accent); }
+.mm-dot.p2 { left: 70%; background: var(--accent-2); }
+.mm-win { position: absolute; width: 40%; border: 2px solid rgba(255,255,255,0.85); border-radius: 3px; }
+.mm-win.p1 { left: 10%; border-color: var(--accent); }
+.mm-win.p2 { left: 50%; border-color: var(--accent-2); }
+.mm-lbl { font-size: 0.72rem; font-weight: 700; color: #cfe8ff; font-variant-numeric: tabular-nums; }

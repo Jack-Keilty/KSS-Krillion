@@ -68,7 +68,7 @@ window.KSSViews.host = async function () {
   }
 
   function lock(p, i, answer, tier, raw, id) {
-    const points = tier ? TIERS[tier].points : 0;
+    const points = tier ? KSSUI.tier(tier).points : 0;
     db.update("", {
       [`res/${p}/q${i}`]: { answer: answer || null, tier: tier || null, points, raw: raw || "" },
       [`fb/${p}`]: { id: id || "host-" + Date.now(), q: i, status: "locked" },
@@ -129,7 +129,7 @@ window.KSSViews.host = async function () {
     }
     const answer = cur.answer || raw || "(host decision)";
     if (S.game.phase === "prompt") lock(p, i, answer, tier, raw);
-    else db.update("", { [`res/${p}/q${i}`]: { answer, tier, points: TIERS[tier].points, raw } });
+    else db.update("", { [`res/${p}/q${i}`]: { answer, tier, points: KSSUI.tier(tier).points, raw } });
   }
 
   // ---------- UI ----------
@@ -195,7 +195,7 @@ window.KSSViews.host = async function () {
         const at = attemptsFor === g.index ? attempts[p] : [];
         body += `<div class="attempts">Attempts: ${at.length ? at.map((a) => `“${esc(a.text)}” <i>(${a.status})</i>`).join(", ") : "none yet"}</div>`;
         body += r ? (r.tier
-            ? `<div style="font-size:1.4rem;font-weight:800">${esc(r.answer)} <span class="badge" style="background:${TIERS[r.tier].color}">${TIERS[r.tier].name} +${r.points}</span></div>`
+            ? `<div style="font-size:1.4rem;font-weight:800">${esc(r.answer)} <span class="badge" style="background:${KSSUI.tier(r.tier).color}">${esc(KSSUI.tier(r.tier).name)} +${r.points}</span></div>`
             : `<div style="font-size:1.2rem;font-weight:800">No points ${r.raw ? `(last try: “${esc(r.raw)}”)` : ""}</div>`)
           : `<div class="muted">Thinking…</div>`;
         const curTier = r ? r.tier || "zero" : "";
@@ -203,14 +203,14 @@ window.KSSViews.host = async function () {
           <select data-p="${p}">
             <option value="" ${!r ? "selected" : ""} disabled>${r ? "" : "accept last attempt as…"}</option>
             <option value="zero" ${curTier === "zero" ? "selected" : ""}>0 · no points</option>
-            ${ORDER.map((t) => `<option value="${t}" ${curTier === t ? "selected" : ""}>${TIERS[t].name} · ${TIERS[t].points}</option>`).join("")}
+            ${ORDER.map((t) => `<option value="${t}" ${curTier === t ? "selected" : ""}>${esc(KSSUI.tier(t).name)} · ${KSSUI.tier(t).points}</option>`).join("")}
           </select></div>`;
       }
       // history
       let hist = "";
       for (let i = 0; i < upto; i++) {
         const r = res(p, i);
-        hist += `<div class="muted" style="font-size:0.9rem">${i + 1}. ${r && r.tier ? `${esc(r.answer)} — ${TIERS[r.tier].name} +${r.points}` : "no points"}</div>`;
+        hist += `<div class="muted" style="font-size:0.9rem">${i + 1}. ${r && r.tier ? `${esc(r.answer)} — ${esc(KSSUI.tier(r.tier).name)} +${r.points}` : "no points"}</div>`;
       }
       return `<div class="card panel">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">${name}</h2>
@@ -224,7 +224,7 @@ window.KSSViews.host = async function () {
       const hits = PLAYERS.map((p) => res(p, g.index)).filter(Boolean).map((r) => r.answer);
       $("list").innerHTML = ORDER.slice().reverse().flatMap((t) =>
         Q[g.index].answers.filter((a) => a.tier === t).map((a) =>
-          `<div class="${hits.includes(a.answer) ? "hit" : ""}"><span class="badge" style="background:${TIERS[t].color}">${TIERS[t].points}</span> ${esc(a.answer)}</div>`)
+          `<div class="${hits.includes(a.answer) ? "hit" : ""}"><span class="badge" style="background:${KSSUI.tier(t).color}">${KSSUI.tier(t).points}</span> ${esc(a.answer)}</div>`)
       ).join("");
     }
     tick();

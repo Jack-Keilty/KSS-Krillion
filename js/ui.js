@@ -1,5 +1,10 @@
 // Small shared helpers
 window.KSSUI = {
+  // a tier's settings; a key that's missing from config.js (renamed mid-game, typo) shows grey
+  // instead of crashing the page
+  tier(key) {
+    return (window.KSS_TIERS && KSS_TIERS[key]) || { name: String(key || "?"), points: 0, color: "#64748b" };
+  },
   esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   },

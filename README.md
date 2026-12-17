@@ -54,6 +54,11 @@ that player's diver sinks straight away with a score pop, a bubble trail and the
 The rarer half of the tiers get a big banner and a flash, and the rarest tier adds sparkles. The
 Chromebook only gets a splash of bubbles, never the score.
 
+**The projector's camera** shows 50 m of ocean at a time and follows the divers down. While they're
+within about 20 m of each other they share one scale in the middle. Once they separate, the view splits:
+each side gets its own scale and water colour for its depth, and a depth map at the top shows where
+both divers are overall.
+
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
 
