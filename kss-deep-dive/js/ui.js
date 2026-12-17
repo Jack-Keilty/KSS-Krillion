@@ -1,0 +1,34 @@
+// Small shared helpers
+window.KSSUI = {
+  esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  },
+  bubbles(n = 14) {
+    const box = document.createElement("div");
+    box.className = "bubbles";
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("span");
+      const size = 4 + Math.random() * 12;
+      b.style.left = Math.random() * 100 + "%";
+      b.style.width = b.style.height = size + "px";
+      b.style.animationDuration = 8 + Math.random() * 14 + "s";
+      b.style.animationDelay = -Math.random() * 20 + "s";
+      box.appendChild(b);
+    }
+    document.body.prepend(box);
+  },
+  // seconds left in the current prompt
+  secondsLeft(game, db) {
+    if (!game || game.phase !== "prompt") return 0;
+    return Math.max(0, Math.ceil((game.endsAt - db.now()) / 1000));
+  },
+  // total points for a player, counting prompts < upTo (exclusive)
+  total(resP, upTo) {
+    let t = 0;
+    for (let i = 0; i < upTo; i++) t += (resP && resP["q" + i] && resP["q" + i].points) || 0;
+    return t;
+  },
+  fmtDepth(m) {
+    return (m > 0 ? "-" : "") + Math.round(m).toLocaleString() + "m";
+  },
+};

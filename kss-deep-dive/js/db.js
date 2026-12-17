@@ -1,0 +1,181 @@
+// Tiny sync layer. Same API whether we use Firebase (across devices)
+// or localStorage + BroadcastChannel (all tabs on one computer, for testing).
+//   db.set(path, value)      db.update(path, {"a/b": v, ...})
+//   db.on(path, callback)    db.now()  -> shared clock in ms
+(function () {
+  const cfg = window.KSS_CONFIG;
+  const clone = (v) => (v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)));
+  const split = (p) => (p || "").split("/").filter(Boolean);
+
+  function getAt(obj, parts) {
+    for (const k of parts) {
+      if (obj === null || typeof obj !== "object") return null;
+      obj = obj[k];
+    }
+    return obj === undefined ? null : obj;
+  }
+  function setAt(root, parts, val) {
+    if (!parts.length) return val === null || val === undefined ? {} : val;
+    if (root === null || typeof root !== "object") root = {};
+    let cur = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    const last = parts[parts.length - 1];
+    if (val === null || val === undefined) delete cur[last];
+    else cur[last] = val;
+    return root;
+  }
+  const join = (a, b) => [a, b].filter(Boolean).join("/");
+
+  function LocalDB() {
+    const KEY = "kss-dive-db";
+    const channel = new BroadcastChannel("kss-dive");
+    const listeners = new Set();
+    const load = () => {
+      try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+    };
+    const notify = () => {
+      const root = load();
+      listeners.forEach((l) => l.cb(clone(getAt(root, l.parts))));
+    };
+    channel.onmessage = notify;
+    function write(fn) {
+      localStorage.setItem(KEY, JSON.stringify(fn(load()) || {}));
+      channel.postMessage(1);
+      notify();
+    }
+    return {
+      mode: "local",
+      set(path, val) {
+        write((r) => setAt(r, split(path), clone(val)));
+        return Promise.resolve();
+      },
+      update(path, obj) {
+        write((r) => {
+          for (const k in obj) r = setAt(r, split(join(path, k)), clone(obj[k]));
+          return r;
+        });
+        return Promise.resolve();
+      },
+      on(path, cb) {
+        const l = { parts: split(path), cb };
+        listeners.add(l);
+        cb(clone(getAt(load(), l.parts)));
+        return () => listeners.delete(l);
+      },
+      now: () => Date.now(),
+    };
+  }
+
+  function FirebaseDB(conf) {
+    firebase.initializeApp(conf);
+    const db = firebase.database();
+    let offset = 0;
+    db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
+    const ref = (p) => db.ref(join("kssdive", p));
+    return {
+      mode: "firebase",
+      set: (p, v) => ref(p).set(v === undefined ? null : v),
+      update: (p, o) => ref(p).update(o),
+      on(p, cb) {
+        const r = ref(p);
+        const h = (s) => cb(s.val());
+        r.on("value", h);
+        return () => r.off("value", h);
+      },
+      now: () => Date.now() + offset,
+    };
+  }
+
+  // Player side of PeerJS: keeps a copy of what the host sends us, and forwards
+  // our writes (answers, heartbeat) to the host. The host decides what we may change.
+  function PeerClientDB(p) {
+    const hostId = cfg.peerRoom + "-host";
+    let mirror = {}, offset = 0, status = "connecting";
+    let peer = null, conn = null, retryT = null;
+    const listeners = new Set(), statusCbs = new Set();
+    const setStatus = (s) => { if (s !== status) { status = s; statusCbs.forEach((cb) => cb(s)); } };
+    const notify = () => listeners.forEach((l) => l.cb(clone(getAt(mirror, l.parts))));
+    const retry = (ms = 2000) => { clearTimeout(retryT); retryT = setTimeout(connect, ms); };
+
+    function connect() {
+      if (!peer || peer.destroyed) {
+        peer = new Peer();
+        peer.on("open", openConn);
+        peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
+        peer.on("error", () => { setStatus("connecting"); retry(); });
+      } else if (peer.open) openConn();
+      else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} retry(); }
+    }
+    function openConn() {
+      if (conn && conn.open) return;
+      const c = peer.connect(hostId, { reliable: true });
+      conn = c;
+      c.on("open", () => { setStatus("connected"); c.send({ t: "hello", p }); });
+      c.on("data", (m) => {
+        if (m && m.t === "state") { offset = m.clock - Date.now(); mirror = m.data || {}; notify(); }
+      });
+      const drop = () => { if (conn === c) conn = null; setStatus("connecting"); retry(); };
+      c.on("close", drop);
+      c.on("error", drop);
+      setTimeout(() => { if (!c.open) { try { c.close(); } catch (e) {} drop(); } }, 7000);
+    }
+    const send = (m) => { if (conn && conn.open) conn.send(m); };
+    connect();
+
+    return {
+      mode: "peerjs",
+      set(path, val) { send({ t: "set", path, val: clone(val) }); return Promise.resolve(); },
+      update(path, obj) { send({ t: "update", path, obj: clone(obj) }); return Promise.resolve(); },
+      on(path, cb) {
+        const l = { parts: split(path), cb };
+        listeners.add(l);
+        cb(clone(getAt(mirror, l.parts)));
+        return () => listeners.delete(l);
+      },
+      now: () => Date.now() + offset,
+      status: () => status,
+      onStatus(cb) { statusCbs.add(cb); cb(status); },
+    };
+  }
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = res;
+      s.onerror = () => { s.remove(); rej(new Error("Could not load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  // try each address in turn (in case the school filter blocks one)
+  async function loadAny(srcs) {
+    for (const src of srcs) { try { return await loadScript(src); } catch (e) {} }
+    throw new Error("Could not load " + srcs[0]);
+  }
+  window.kssLoadPeerJS = () => window.Peer ? Promise.resolve() : loadAny([
+    "js/vendor/peerjs.min.js",
+    "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+    "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
+  ]);
+
+  const params = new URLSearchParams(location.search);
+  const forceLocal = params.has("local") || cfg.sync === "local";
+  window.KSS_SYNC = forceLocal ? "local" : cfg.sync;
+  window.kssDB = (async () => {
+    if (!forceLocal && cfg.sync === "firebase" && cfg.firebase) {
+      const v = "10.12.2";
+      await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`);
+      return FirebaseDB(cfg.firebase);
+    }
+    // PeerJS: players connect to the host. The host and projector share LocalDB.
+    if (!forceLocal && cfg.sync === "peerjs" && window.KSS_ROLE === "player") {
+      await window.kssLoadPeerJS();
+      return PeerClientDB(params.get("p") === "2" ? "p2" : "p1");
+    }
+    return LocalDB();
+  })();
+})();

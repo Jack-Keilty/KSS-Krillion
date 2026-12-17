@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSS Deep Dive</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="launch">
+  <div class="eyebrow">Holiday Pep Rally</div>
+  <h1 id="title" style="font-size:3rem;margin:6px 0 20px"></h1>
+  <a href="host.html">🎛️ Host controls <small>Your computer — run the game from here</small></a>
+  <a href="screen.html">📽️ Projector screen <small>Your computer, dragged onto the projector (press F11 for full screen)</small></a>
+  <a href="player.html?p=1">🤿 Player 1 <small>School Chromebook #1</small></a>
+  <a href="player.html?p=2">🤿 Player 2 <small>School Chromebook #2</small></a>
+</div>
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  document.getElementById("title").textContent = KSS_CONFIG.title;
+  KSSUI.bubbles(12);
+</script>
+</body>
+</html>

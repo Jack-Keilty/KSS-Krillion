@@ -1,0 +1,101 @@
+# KSS Deep Dive
+
+A 1v1 "rarest answer wins" game for the holiday pep rally. Two contestants answer the
+same 7 prompts on school Chromebooks. The projector shows their answers, rarity tiers and
+dive depth live. The contestants only see the prompt, their timer and "locked in".
+
+## The pages
+
+| Page | Open it on | What it does |
+|---|---|---|
+| `host.html` | Your computer | Run the game: start prompts, override scores, reset |
+| `screen.html` | Your computer, on the projector (F11 = full screen) | What the audience sees |
+| `player.html?p=1` | Chromebook 1 | Contestant 1 |
+| `player.html?p=2` | Chromebook 2 | Contestant 2 |
+| `index.html` | Anywhere | Links to all of the above |
+
+The player page never loads `questions.js`. The answer list stays on your computer, and
+answers are checked there.
+
+## How a game runs
+
+1. Open the host page, type both names and click **Save names**. The green dots show the Chromebooks are connected.
+2. Click **Start prompt 1**. Both players get 40 seconds.
+3. A player types an answer and presses **DIVE** or Enter:
+   - On the list: locked in.
+   - Close spelling ("rudolf"): the box shows **"rudolf" → "Rudolph"**. DIVE or Enter again confirms, or they can edit it.
+   - Not on the list: "No match — try again" (they can keep trying until time runs out).
+4. The prompt ends when both players have locked in or the timer runs out. No answer = 0.
+5. The projector shows both answers and the divers sink. Click **Start prompt 2**, and so on.
+6. After prompt 7, click **Show final results**.
+
+**Host override:** if a player types a real answer that isn't on your list, choose a tier from
+the "Override" dropdown on the host page and it's accepted. You can also change any tier after
+time's up.
+
+**Live vs reveal:** the checkbox at the top decides whether the projector shows answers as soon as
+they lock in, or waits until time's up.
+
+## Editing questions
+
+Open `js/questions.js`. Each prompt looks like this:
+
+```js
+{
+  prompt: "Name one of Santa's reindeer",
+  answers: [
+    { answer: "Rudolph", tier: "shallows" },
+    { answer: "Donner",  tier: "midnight", also: ["Donder", "Dunder"] },
+  ],
+},
+```
+
+Tiers: `shallows` 10 · `reef` 15 · `openwater` 30 · `twilight` 60 · `midnight` 85 · `abyss` 100.
+Capitals, punctuation, accents, "the/a/an" and titles (Mr/Mrs/Ms/Dr/Coach) are ignored when matching.
+For staff, "Ms. Anderson" automatically also accepts "Anderson" and "Mrs Anderson".
+
+Timer length, number of prompts, the title and tier names/colours are in `js/config.js`.
+The school colour is `--accent` at the top of `css/style.css`.
+
+## How the devices connect (PeerJS, no accounts)
+
+The host page on your computer is the hub. The two Chromebooks connect straight to it using
+PeerJS. A free public PeerJS server only helps them find each other. The projector page talks
+to the host page inside your browser, so **open the host and projector pages in the same browser
+on your computer**. Use the host page's "Open projector screen" button and drag that window
+onto the projector.
+
+- The host page shows a green dot with **"Chromebooks can connect"** when it's ready, plus a green
+  "connected" next to each player.
+- If a Chromebook or your computer drops out, it reconnects on its own and picks up the current prompt.
+- Keep the host page open for the whole game. If it closes, the Chromebooks wait until it's back.
+  Scores are saved in your browser, so reopening the host page continues the same game.
+- `peerRoom` in `js/config.js` is your game's private room name. Leave it as it is.
+
+**If a school network blocks it:** the player page says "Connecting to the host" and never
+gets past it. Try a different Wi-Fi network for your computer first (for example, the school's
+guest network). If nothing works, ask a teacher to create a Firebase project. Then set
+`sync: "firebase"` and paste their config into `firebase:` in `js/config.js`.
+
+**If the school filter blocks the PeerJS code itself** (cdn.jsdelivr.net and unpkg.com): download
+`https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js` on a network where it works and save
+it as `js/vendor/peerjs.min.js`. The game checks there first.
+
+## Testing on one computer
+
+Open the host page, then the projector and both player links in other tabs of the same browser.
+The player tabs connect through PeerJS exactly like the Chromebooks will. To test with no
+internet at all, add `?local` to every link (for example `player.html?p=1&local`).
+
+## Putting it online (GitHub Pages)
+
+1. Create a new public repo on GitHub and upload everything in this folder.
+2. Go to **Settings → Pages**, set Source to **Deploy from a branch**, choose the branch `main` and the folder `/ (root)`, and save.
+3. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
+
+## Before show day
+
+- Test **at school, on the school Wi-Fi**: your computer opens the host page, and each Chromebook opens its
+  player link. Both should show green "connected" on the host page. This is the most important test.
+- Play one full practice game.
+- On show day, open the host page **once only**. A second host tab blocks the room ("Room is busy").
