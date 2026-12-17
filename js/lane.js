@@ -194,16 +194,27 @@ window.KSSLane = {
     ctx.scale(RES, RES);
 
     // ---------- dive animation ----------
-    let anim = { from: 0, to: 0, t0: 0, dur: 1 };
+    // Three parts: a short wind-up (a little rise), the dive itself (slow start, fast middle,
+    // slow end), then it sinks a bit past the target and springs back to settle on it.
+    let anim = { from: 0, to: 0, t0: 0, a: 0, m: 0, s: 0, dur: 1, up: 0, os: 0, peak: 1 };
+    const quint = (u) => (u < 0.5 ? 16 * u ** 5 : 1 - (-2 * u + 2) ** 5 / 2);
     const depth = (now) => {
-      const t = Math.min(1, Math.max(0, (now - anim.t0) / anim.dur));
-      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // ease in-out
-      return anim.from + (anim.to - anim.from) * e;
+      const el = now - anim.t0, dist = anim.to - anim.from;
+      if (el >= anim.dur || !dist) return anim.to;
+      if (el < anim.a) return anim.from - anim.up * Math.sin(Math.PI * (el / anim.a));           // wind-up
+      if (el < anim.a + anim.m) return anim.from + (dist + anim.os) * quint((el - anim.a) / anim.m);  // dive, past the mark
+      const v = (el - anim.a - anim.m) / anim.s;                                                 // spring back and settle
+      return anim.to + anim.os * (1 + 5 * v) * Math.exp(-5 * v) * Math.cos(2.4 * Math.PI * v) * (1 - v * v * v);
     };
     function setTarget(to, instant) {
       const now = performance.now(), from = instant ? to : depth(now);
       if (instant && to < anim.to) clearLines();   // new game
-      anim = { from, to, t0: now, dur: instant ? 1 : Math.min(4200, 1400 + Math.abs(to - from) * 2.2) };
+      const dist = to - from, ad = Math.abs(dist), sg = Math.sign(dist);
+      const m = Math.min(4200, 1400 + ad * 2.2);
+      anim = instant || !dist ? { from: to, to, t0: now, a: 0, m: 0, s: 0, dur: 1, up: 0, os: 0, peak: 1 }
+        : { from, to, t0: now, a: 320, m, s: 1100, dur: 320 + m + 1100,
+            up: sg * Math.min(6, 0.04 * ad), os: sg * Math.min(40, 6 + 0.05 * ad),
+            peak: Math.max(40, (ad * 1.9) / (m / 1000)) };   // roughly the top speed, m/s
     }
 
     // ---------- tier lines: the borders between rarity tiers this dive passes ----------
@@ -260,7 +271,10 @@ window.KSSLane = {
       const d = Math.max(0, depth(now));
       const key = Math.round(d * PX * 2) + ":" + KSSSea.ver;   // repaint only when the view has moved
       if (last.paint !== key) { last.paint = key; KSSSea.paint(ctx, LANE_W, LANE_H, d); }
-      const label = (Math.round(d / 10) * 10).toLocaleString("en-US") + "m";
+      // the number skips the wind-up and the overshoot: it counts up during the dive and then holds
+      const lo = Math.min(anim.from, anim.to), hi = Math.max(anim.from, anim.to);
+      const shown = now >= anim.t0 + anim.a + anim.m ? anim.to : Math.min(hi, Math.max(lo, d));
+      const label = (Math.round(shown / 10) * 10).toLocaleString("en-US") + "m";
       if (last.label !== label) { last.label = label; tag.textContent = label; }
       // light rays: start at the surface, then stay in view, fading as the krill goes deeper
       const ro = Math.max(0.18, 1 - d / 2500).toFixed(2), ry = Math.max(0, Math.round(KRILL_Y - d * PX));
@@ -271,9 +285,51 @@ window.KSSLane = {
         l.el.style.transform = `translateY(${Math.round(KRILL_Y + (l.m - d) * PX)}px)`;
         if (!l.hit && d >= l.m - 0.5) { l.hit = true; l.el.classList.add("hit"); burst(5); }
       }
-      const diving = now < anim.t0 + anim.dur && anim.to > anim.from;
-      if (last.diving !== diving) { last.diving = diving; pose.classList.toggle("diving", diving); }
+      const diving = now < anim.t0 + anim.a + anim.m && anim.to > anim.from;
+      if (!anim.landed && anim.to > anim.from && now >= anim.t0 + anim.a + anim.m) { anim.landed = true; land(); }
+      body(now, d);
       swim(now, diving);
+    }
+
+    // The krill's body follows the dive on springs, so it lags, overshoots and settles:
+    // it tips nose-up in the wind-up, leans into the dive and stretches with speed, trails
+    // a little behind the camera, then swings past level and wobbles to rest when it stops.
+    const B = { t: 0, d: 0, rot: 0, rotV: 0, st: 0, stV: 0, y: 0, yV: 0 };
+    const spring = (x, v, target, k, c, dt) => { v += (k * (target - x) - c * v) * dt; return [x + v * dt, v]; };
+    function body(now, d) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - (B.t || now - 16)) / 1000));
+      const vel = (d - B.d) / dt;
+      B.t = now; B.d = d;
+      const s = Math.max(-1, Math.min(1, vel / anim.peak));
+      const el = now - anim.t0, windup = el >= 0 && el < anim.a && anim.to !== anim.from;
+      [B.rot, B.rotV] = spring(B.rot, B.rotV, windup ? -18 * Math.sign(anim.to - anim.from) : 26 * s, 90, 8, dt);
+      [B.st, B.stV] = spring(B.st, B.stV, 0.16 * Math.abs(s), 160, 12, dt);
+      [B.y, B.yV] = spring(B.y, B.yV, -16 * s, 70, 7, dt);
+      pose.style.transform = `translateY(${B.y.toFixed(2)}px) rotate(${B.rot.toFixed(2)}deg) scale(${(1 + B.st).toFixed(3)}, ${(1 - B.st * 0.6).toFixed(3)})`;
+    }
+
+    // touchdown at the bottom of the dive: a squash, a ring, a puff of silt and a pop on the depth tag
+    function land() {
+      B.stV -= 2.6; B.yV += 60;
+      const color = anim.color || "#bfe9ff";
+      const ring = document.createElement("span");
+      ring.className = "fx-ring";
+      ring.style.left = kx + "px"; ring.style.top = KRILL_Y + "px";
+      ring.style.borderColor = color;
+      fx.appendChild(ring);
+      setTimeout(() => ring.remove(), 900);
+      for (let i = 0; i < 14; i++) {
+        const p = document.createElement("span");
+        p.className = "fx-silt";
+        p.style.left = kx + rand(-20, 20) + "px"; p.style.top = KRILL_Y + rand(4, 22) + "px";
+        p.style.setProperty("--dx", rand(-110, 110).toFixed(0) + "px");
+        p.style.setProperty("--dy", rand(-36, 10).toFixed(0) + "px");
+        p.style.width = p.style.height = rand(6, 14).toFixed(0) + "px";
+        p.style.animationDuration = rand(0.8, 1.4).toFixed(2) + "s";
+        fx.appendChild(p);
+        setTimeout(() => p.remove(), 1500);
+      }
+      tag.classList.remove("land"); void tag.offsetWidth; tag.classList.add("land");
     }
 
     // Idle swimming: a smooth eased bob between two heights, a little side-to-side drift, and a
@@ -323,8 +379,9 @@ window.KSSLane = {
       if (!pts) return;
       addLines(anim.from, r);
       const t = KSSUI.tier(r.tier), color = t.color;
+      anim.color = color;
       let n = 0;
-      const iv = setInterval(() => { burst(3); if (++n > Math.max(12, anim.dur / 130)) clearInterval(iv); }, 130);
+      const iv = setInterval(() => { burst(3); if (++n > Math.max(12, (anim.a + anim.m) / 130)) clearInterval(iv); }, 130);
 
       // big banner + flash for the rarer half of the tiers; sparkles for the rarest
       const rank = KSS_TIER_ORDER.indexOf(r.tier);
