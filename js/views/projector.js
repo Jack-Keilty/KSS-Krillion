@@ -1,7 +1,7 @@
 // Projector view: what the audience sees. Display only, no controls.
 // Laid out like the concept art: a fixed 1280×960 pixel-art stage that is scaled to fit the screen.
 // Each player has a lane of ocean that scrolls with their depth; the middle shows both divers on
-// the depth map, tethered by a chain.
+// the depth map.
 window.KSSViews.projector = async function () {
   const cfg = KSS_CONFIG, { esc } = KSSUI;
   const $ = (id) => document.getElementById(id);
@@ -39,20 +39,6 @@ window.KSSViews.projector = async function () {
   const lastHtml = {};
   const setHtml = (id, html) => { if (lastHtml[id] !== html) { lastHtml[id] = html; $(id).innerHTML = html; } };
 
-  // the dotted chain from each lane's krill to its grabber on the depth map
-  function chain(arm, right) {
-    const y = 136 + arm, pts = [[372, 500], [444, 500], [584, y]];
-    let out = "";
-    for (let i = 0; i < 2; i++) {
-      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
-      for (let j = 0; j < n; j++) {
-        const x = Math.round((x0 + (x1 - x0) * j / n) / 4) * 4, yy = Math.round((y0 + (y1 - y0) * j / n) / 4) * 4;
-        out += "M" + (right ? 1276 - x : x) + " " + yy + "h4v4h-4z";
-      }
-    }
-    return out;
-  }
-
   const last = {};
   const setIf = (key, el, prop, val) => { if (last[key] !== val) { last[key] = val; prop === "text" ? (el.textContent = val) : (el.style[prop] = val); } };
   function frame(now) {
@@ -62,7 +48,6 @@ window.KSSViews.projector = async function () {
       // the depth map's grabber arms cover 0–7,000 m
       const arm = Math.round(clamp(L.depth(now), 0, 7000) * 0.022) * 4;
       setIf("a" + n, $("arm" + n), "transform", `translateY(${arm}px)`);
-      if (last["c" + n] !== arm) { last["c" + n] = arm; $("chain" + n).setAttribute("d", chain(arm, n === 2)); }
     });
   }
   (function loop(now) { frame(now); requestAnimationFrame(loop); })(performance.now());
