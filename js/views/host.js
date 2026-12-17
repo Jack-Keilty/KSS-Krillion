@@ -32,6 +32,8 @@ window.KSSViews.host = async function () {
     : KSS_SYNC === "peerjs" ? "· PeerJS (Chromebooks connect to this computer)"
     : "· local test mode (one computer only)";
   let hub = null, devices = { p1: 0, p2: 0 };
+  // Firebase: kicking writes a time; a device that opened before it shows "removed" (reloading rejoins)
+  if (db.mode === "firebase") hub = { kick: (p) => { db.set("kicked/" + p, db.now()); db.set("presence/" + p, null); } };
   if (KSS_SYNC === "peerjs") {
     $("hubRow").classList.remove("hidden");
     const hubStatus = (state, msg) => { $("hubDot").className = "dot" + (state === "online" ? " on" : ""); $("hubMsg").textContent = msg; };
@@ -160,7 +162,7 @@ window.KSSViews.host = async function () {
       const seen = S.presence && S.presence[p];
       const on = seen && db.now() - seen < 12000;
       const n = devices[p] || 0;
-      if (hub) $("projStat").textContent = devices.projector ? " · 📽️ projector connected" : " · 📽️ projector not connected";
+      if (hub && KSS_SYNC === "peerjs") $("projStat").textContent = devices.projector ? " · 📽️ projector connected" : " · 📽️ projector not connected";
       const label = !on ? "not connected" : n > 1 ? `connected · ⚠️ ${n} devices` : "connected";
       const html = `<span class="dot ${on ? "on" : ""}"></span>${label}` +
         (hub && (on || n) ? ` <button class="act alt" data-kick="${p}" style="padding:4px 10px;margin-left:6px">Kick</button>` : "");

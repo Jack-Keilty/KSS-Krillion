@@ -83,11 +83,18 @@
   }
 
   function FirebaseDB(conf) {
-    firebase.initializeApp(conf);
+    if (!firebase.apps.length) firebase.initializeApp(conf);
     const db = firebase.database();
-    let offset = 0;
+    let offset = 0, status = "connecting";
+    const statusCbs = new Set();
     db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
-    const ref = (p) => db.ref(join("kssdive", p));
+    db.ref(".info/connected").on("value", (s) => {
+      status = s.val() ? "connected" : "connecting";
+      statusCbs.forEach((cb) => cb(status));
+    });
+    // &room=practice keeps a practice game apart from the real one
+    const root = "kssdive" + (window.KSS_ROOM_PARAM ? "-" + window.KSS_ROOM_PARAM : "");
+    const ref = (p) => db.ref(join(root, p));
     return {
       mode: "firebase",
       set: (p, v) => ref(p).set(v === undefined ? null : v),
@@ -99,6 +106,8 @@
         return () => r.off("value", h);
       },
       now: () => Date.now() + offset,
+      status: () => status,
+      onStatus(cb) { statusCbs.add(cb); cb(status); },
     };
   }
 
@@ -183,15 +192,22 @@
   const forceLocal = params.has("local") || cfg.sync === "local";
   // &room=something uses a separate PeerJS room (for practice runs that
   // shouldn't touch the real game). Every device must use the same room.
-  if (/^[a-z0-9-]{4,40}$/i.test(params.get("room") || "")) cfg.peerRoom = params.get("room");
+  if (/^[a-z0-9-]{4,40}$/i.test(params.get("room") || "")) { cfg.peerRoom = params.get("room"); window.KSS_ROOM_PARAM = params.get("room"); }
+  // sync: "auto" uses Firebase once a config is pasted into config.js, PeerJS until then
+  if (cfg.sync === "auto") cfg.sync = cfg.firebase ? "firebase" : "peerjs";
+  if (cfg.sync === "firebase" && !cfg.firebase) cfg.sync = "peerjs";
   window.KSS_SYNC = forceLocal ? "local" : cfg.sync;
   window.kssLoadScript = loadScript;
   // Connect for one role: "host" | "projector" | "p1" | "p2"
+  window.kssLoadFirebase = async () => {
+    if (window.firebase && firebase.database) return;
+    const v = "10.12.2";
+    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`);
+  };
   window.kssConnect = async (role) => {
     if (!forceLocal && cfg.sync === "firebase" && cfg.firebase) {
-      const v = "10.12.2";
-      await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
-      await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`);
+      await window.kssLoadFirebase();
       return FirebaseDB(cfg.firebase);
     }
     // PeerJS: players and the projector connect to the host page, from any device.

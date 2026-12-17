@@ -146,9 +146,36 @@ button and drag it onto the projector), or a separate computer plugged into the 
 - `peerRoom` in `js/config.js` is your game's private room name. Leave it as it is.
 
 **If a school network blocks it:** the player page says "Connecting to the host" and never
-gets past it. Try a different Wi-Fi network for your computer first (for example, the school's
-guest network). If nothing works, ask a teacher to create a Firebase project. Then set
-`sync: "firebase"` and paste their config into `firebase:` in `js/config.js`.
+gets past it. Switch to Firebase (below).
+
+## Switching to Firebase (for networks that block PeerJS)
+
+Firebase only needs ordinary web traffic, so it works on most school networks. Its terms require an
+adult to own the project, so ask a teacher to set it up (about 5 minutes, free):
+
+1. On console.firebase.google.com: **Create project** (Analytics off).
+2. **Build → Realtime Database → Create database**, nearest location, **Start in locked mode**.
+3. In the database's **Rules** tab, paste this and click **Publish** (lets the game read and write
+   only its own data, with no 30-day expiry like test mode):
+
+   ```json
+   {
+     "rules": {
+       "$game": {
+         ".read": "$game.beginsWith('kssdive') || $game.beginsWith('kssaud')",
+         ".write": "$game.beginsWith('kssdive') || $game.beginsWith('kssaud')"
+       }
+     }
+   }
+   ```
+4. **Project settings → General → Your apps → Web (`</>`)**, register the app, and copy the
+   `firebaseConfig` object. It must have a `databaseURL` line.
+5. Paste it into `js/config.js`, replacing `firebase: null`. With `sync: "auto"` the whole game
+   (contestants, projector and the audience game) uses Firebase from then on. Commit and Sync Changes.
+
+With Firebase, the host page says "· online (Firebase)". Kick still works (a kicked device can rejoin
+by reloading), `&room=` practice games are kept separate, and the audience leaderboard counts who's
+online on its own. The answer checking for the contestants still happens only on the host computer.
 
 **If the school filter blocks the PeerJS code itself** (cdn.jsdelivr.net and unpkg.com): download
 `https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js` on a network where it works and save

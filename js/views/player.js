@@ -203,14 +203,19 @@ window.KSSViews.player = async function (P) {
   }
   setInterval(tick, 250);
 
-  if (db.onStatus) db.onStatus((s) => { if (s === "connected" && connState !== "connected") settleUntil = performance.now() + 1500; connState = s; render(); });
+  let beatT = null;
+  if (db.onStatus) db.onStatus((s) => { if (connState === "kicked") return; if (s === "connected" && connState !== "connected") settleUntil = performance.now() + 1500; connState = s; render(); });
   db.on("game", (g) => { game = g; render(); });
   db.on("names", (n) => { names = n || {}; render(); });
   db.on("locks", (l) => { locks = l || {}; render(); });
   db.on("fb/" + P, (f) => { fb = f; onFeedback(); render(); });
   db.on("res/" + P, (r) => { myRes = r || null; render(); });
 
+  if (db.mode === "firebase") {
+    const openedAt = db.now() + 3000;   // ignore a kick from before this page opened
+    db.on("kicked/" + P, (t) => { if (t && t > openedAt && connState !== "kicked") { connState = "kicked"; clearInterval(beatT); render(); } });
+  }
   // heartbeat so the host can see we're connected
-  const beat = () => db.set("presence/" + P, db.now());
-  beat(); setInterval(beat, 4000);
+  const beat = () => { if (connState !== "kicked") db.set("presence/" + P, db.now()); };
+  beat(); beatT = setInterval(beat, 4000);
 };

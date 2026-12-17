@@ -8,6 +8,16 @@ window.KSSAud = (function () {
   const cfg = window.KSS_CONFIG;
   const hostId = () => cfg.peerRoom + "-aud";
   const local = () => window.KSS_SYNC === "local";
+  const useFirebase = () => window.KSS_SYNC === "firebase" && cfg.firebase;
+
+  // Firebase: phones write their latest score to kssaud/<room>/in/<id> and mark themselves
+  // online (removed automatically when they disconnect); the host writes each phone's reply
+  // to kssaud/<room>/out/<id>. Only changes are sent, so it stays light with a big audience.
+  async function fbBase() {
+    await window.kssLoadFirebase();
+    if (!firebase.apps.length) firebase.initializeApp(cfg.firebase);
+    return firebase.database().ref("kssaud/" + cfg.peerRoom);
+  }
 
   // ---------- Audience Host side ----------
   // onMsg(id, message) for every message from an audience phone.
@@ -24,6 +34,28 @@ window.KSSAud = (function () {
       };
       onStatus("online", "Local test mode (this browser only)");
       return { send: (id, m) => { const r = routes.get(id); if (r) r(m); } };
+    }
+
+    if (useFirebase()) {
+      const B = await fbBase();
+      firebase.database().ref(".info/connected").on("value", (snap) =>
+        snap.val() ? onStatus("online", "Audience phones can join (Firebase)") : onStatus("connecting", "Connecting to Firebase…"));
+      const fromPhone = (snap) => { const m = snap.val(); if (m && typeof m === "object") onMsg(snap.key, { ...m, id: snap.key }); };
+      B.child("in").on("child_added", fromPhone);
+      B.child("in").on("child_changed", fromPhone);
+      const alive = new Set();
+      B.child("online").on("child_added", (snap) => { alive.add(snap.key); onMsg(snap.key, { t: "ping", id: snap.key }); });
+      B.child("online").on("child_removed", (snap) => { alive.delete(snap.key); onMsg(snap.key, { t: "bye", id: snap.key }); });
+      setInterval(() => alive.forEach((id) => onMsg(id, { t: "ping", id })), 5000);   // keeps them counted as playing
+      const last = {};
+      return {
+        send(id, m) {
+          const j = JSON.stringify(m);
+          if (last[id] === j) return;   // only write changes
+          last[id] = j;
+          B.child("out/" + id).set(m);
+        },
+      };
     }
 
     await window.kssLoadPeerJS();
@@ -73,6 +105,24 @@ window.KSSAud = (function () {
       bc.onmessage = (e) => { const d = e.data; if (d && d.to === id) { hooks.onStatus("connected"); hooks.onMsg(d.m); } };
       setTimeout(hooks.onOpen, 50);
       return { send: (m) => bc.postMessage({ to: "host", from: id, m: { ...m, id } }) };
+    }
+
+    if (useFirebase()) {
+      const B = await fbBase();
+      const me = B.child("online/" + id);
+      firebase.database().ref(".info/connected").on("value", (snap) => {
+        if (!snap.val()) { hooks.onStatus("connecting"); return; }
+        me.onDisconnect().remove();
+        me.set(true);
+        hooks.onOpen();
+      });
+      B.child("out/" + id).on("value", (snap) => { const m = snap.val(); if (m) { hooks.onStatus("connected"); hooks.onMsg(m); } });
+      return {
+        send(m) {
+          if (m.t === "ping") return;   // Firebase tracks who's online by itself
+          B.child("in/" + id).set(JSON.parse(JSON.stringify({ ...m, id })));
+        },
+      };
     }
 
     await window.kssLoadPeerJS();

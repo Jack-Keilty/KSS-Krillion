@@ -12,22 +12,26 @@ window.KSS_CONFIG = {
   // (the host can flip this during the game)
   liveAnswersOnScreen: true,
 
-  // How the Chromebooks talk to your computer:
-  //   "peerjs"   – Chromebooks connect straight to the host page. No accounts needed.
-  //   "firebase" – uses the Firebase config below (needs an adult's Firebase project).
+  // How the devices talk to each other:
+  //   "auto"     – Firebase as soon as a config is pasted below, PeerJS until then.
+  //   "firebase" – everything goes through Firebase (works on networks that block PeerJS).
+  //   "peerjs"   – devices connect straight to the host page. No accounts needed.
   //   "local"    – everything in tabs of ONE browser on ONE computer (testing only).
-  sync: "peerjs",
+  sync: "auto",
 
-  // PeerJS room name. Must be unique to your game: if you copy this project for a
-  // different event, change it. Letters, numbers and dashes only.
+  // PeerJS room name, also used to name the audience game's data in Firebase.
+  // Letters, numbers and dashes only.
   peerRoom: "kss-dive-b00v2gr1sw",
 
-  // Firebase web config (only used when sync is "firebase"), e.g.
+  // Firebase web config. Paste the whole object from the Firebase console here,
+  // replacing null. It must include databaseURL. For example:
   // firebase: {
   //   apiKey: "...",
   //   authDomain: "kss-dive.firebaseapp.com",
   //   databaseURL: "https://kss-dive-default-rtdb.firebaseio.com",
   //   projectId: "kss-dive",
+  //   storageBucket: "...",
+  //   messagingSenderId: "...",
   //   appId: "..."
   // },
   firebase: null,
