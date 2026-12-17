@@ -1,6 +1,6 @@
 # KSS Krillion
 
-A 1v1 "rarest answer wins" game for the holiday pep rally. Two contestants answer the
+A 1v1 "rarest answer wins" game for the KSS Winter Sendoff. Two contestants answer the
 same 7 prompts on school Chromebooks. The projector shows their answers, rarity tiers and
 dive depth live. The contestants only see the prompt, their timer and "locked in".
 

@@ -310,7 +310,7 @@ window.KSSViews.projector = async function () {
     // splash for lobby / final
     if (g.phase === "lobby") {
       $("splash").classList.remove("hidden");
-      $("splashBody").innerHTML = `<div class="eyebrow">Holiday Pep Rally</div><h1>${$("logo").innerHTML}</h1>
+      $("splashBody").innerHTML = `<div class="eyebrow">KSS Winter Sendoff</div><h1>${$("logo").innerHTML}</h1>
         <div class="vs"><b>${esc(nm("p1"))}</b> vs <b style="color:var(--accent-2)">${esc(nm("p2"))}</b></div>
         <p class="muted" style="font-size:1.3rem">${total} prompts · ${cfg.secondsPerPrompt} seconds each · rarer answers dive deeper</p>`;
     } else if (g.phase === "final") {
