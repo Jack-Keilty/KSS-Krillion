@@ -13,107 +13,108 @@
 window.KSS_QUESTIONS = [
   {
     prompt: "Name a KSS staff member",
-    // Tiers are a first guess from how much students see each role: change any of them.
+    // Classroom teachers of core subjects (English, Math, Science, French, Phys. Ed.) are Plankton;
+    // other classroom teachers and department heads are Schoolar.
     // A last name counts on its own, except ones two staff share (Chambers, Hamilton,
     // MacPherson, Rose, Watson): for those the player is asked for a first name.
     answers: [
-      { answer: "Nermine Abed",              tier: "rare", also: ["Abed"] },  // French
-      { answer: "Gareth Alexander",          tier: "one_in_a_krillion", also: ["Alexander"] },  // Hospitality
+      { answer: "Nermine Abed",              tier: "plankton", also: ["Abed"] },  // French
+      { answer: "Gareth Alexander",          tier: "deep_cut", also: ["Alexander"] },  // Hospitality
       { answer: "Lauren Anderson",           tier: "deep_cut", also: ["Anderson"] },  // LPS
       { answer: "Denis Aseltine",            tier: "deep_cut", also: ["Aseltine"] },  // ACW
-      { answer: "Mackenzie Ash",             tier: "rare", also: ["Ash"] },  // French, History, Math
-      { answer: "Andrea Ata",                tier: "rare", also: ["Ata"] },  // History
-      { answer: "Tanisha Bates",             tier: "one_in_a_krillion", also: ["Bates"] },
-      { answer: "Chris Bartolo",             tier: "rare", also: ["Christopher Bartolo", "Bartolo"] },  // Tech
-      { answer: "Rachel Bearse",             tier: "rare", also: ["Bearse"] },  // French, Math
-      { answer: "Adam Bonsall",              tier: "rare", also: ["Bonsall"] },  // Tech
+      { answer: "Mackenzie Ash",             tier: "plankton", also: ["Ash"] },  // French, History, Math
+      { answer: "Andrea Ata",                tier: "schoolar", also: ["Ata"] },  // History
+      { answer: "Tanisha Bates",             tier: "deep_cut", also: ["Bates"] },
+      { answer: "Chris Bartolo",             tier: "schoolar", also: ["Christopher Bartolo", "Bartolo"] },  // Tech
+      { answer: "Rachel Bearse",             tier: "plankton", also: ["Bearse"] },  // French, Math
+      { answer: "Adam Bonsall",              tier: "schoolar", also: ["Bonsall"] },  // Tech
       { answer: "Katherine Brouillard",      tier: "deep_cut", also: ["Brouillard"] },  // ELL
-      { answer: "Cassandra Buckley",         tier: "rare", also: ["Buckley"] },  // Science
+      { answer: "Cassandra Buckley",         tier: "plankton", also: ["Buckley"] },  // Science
       { answer: "Grant Campbell",            tier: "deep_cut", also: ["Campbell"] },  // STC
       { answer: "Kelli Caravan",             tier: "schoolar", also: ["Caravan"] },  // Head of Arts, Computers, Business
-      { answer: "Marc Carriere",             tier: "too_clever", also: ["Carriere"] },  // Physical Education
-      { answer: "Kelly Cathcart",            tier: "rare", also: ["Cathcart"] },  // Math
-      { answer: "Deidre Chambers",           tier: "schoolar" },  // Social Worker
+      { answer: "Marc Carriere",             tier: "plankton", also: ["Carriere"] },  // Physical Education
+      { answer: "Kelly Cathcart",            tier: "plankton", also: ["Cathcart"] },  // Math
+      { answer: "Deidre Chambers",           tier: "rare" },  // Social Worker
       { answer: "Jordan Chambers",           tier: "deep_cut" },  // STC
-      { answer: "Greg Coens",                tier: "rare", also: ["Gregory Coens", "Coens"] },  // Social Science
-      { answer: "Harrison Cohrs",            tier: "rare", also: ["Cohrs"] },  // Tech
-      { answer: "Ryan Clement",              tier: "rare", also: ["Clement"] },  // English
-      { answer: "Kyle Compeau",              tier: "rare", also: ["Compeau"] },  // Social Science
-      { answer: "Madeline Corsi",            tier: "rare", also: ["Corsi"] },  // Math
-      { answer: "Tim Cross",                 tier: "rare", also: ["Timothy Cross", "Cross"] },  // Science
-      { answer: "Jackie Decker",             tier: "rare", also: ["Jacqueline Decker", "Decker"] },  // Math/Science
-      { answer: "Luke Delva",                tier: "rare", also: ["Delva"] },  // Math
+      { answer: "Greg Coens",                tier: "schoolar", also: ["Gregory Coens", "Coens"] },  // Social Science
+      { answer: "Harrison Cohrs",            tier: "schoolar", also: ["Cohrs"] },  // Tech
+      { answer: "Ryan Clement",              tier: "plankton", also: ["Clement"] },  // English
+      { answer: "Kyle Compeau",              tier: "schoolar", also: ["Compeau"] },  // Social Science
+      { answer: "Madeline Corsi",            tier: "plankton", also: ["Corsi"] },  // Math
+      { answer: "Tim Cross",                 tier: "plankton", also: ["Timothy Cross", "Cross"] },  // Science
+      { answer: "Jackie Decker",             tier: "plankton", also: ["Jacqueline Decker", "Decker"] },  // Math/Science
+      { answer: "Luke Delva",                tier: "plankton", also: ["Delva"] },  // Math
       { answer: "Ben Draper",                tier: "deep_cut", also: ["Benjamin Draper", "Draper"] },  // SCS
-      { answer: "Stephan Duncan",            tier: "rare", also: ["Stephen Duncan", "Duncan"] },  // English
-      { answer: "Angela Evans",              tier: "plankton", also: ["Evans"] },  // Acting Vice-Principal
-      { answer: "Hala Fam",                  tier: "rare", also: ["Fam"] },  // Math
-      { answer: "Beverly Farahani",          tier: "rare", also: ["Farahani"] },  // Math
+      { answer: "Stephan Duncan",            tier: "plankton", also: ["Stephen Duncan", "Duncan"] },  // English
+      { answer: "Angela Evans",              tier: "too_clever", also: ["Evans"] },  // Acting Vice-Principal
+      { answer: "Hala Fam",                  tier: "plankton", also: ["Fam"] },  // Math
+      { answer: "Beverly Farahani",          tier: "plankton", also: ["Farahani"] },  // Math
       { answer: "Tamiko Ferguson",           tier: "schoolar", also: ["Ferguson"] },  // Head of Student Support & Special Program
-      { answer: "Rachel Forbes",             tier: "rare", also: ["Forbes"] },  // Art
-      { answer: "Beth Ford",                 tier: "rare", also: ["Ford"] },  // English
-      { answer: "Kevin Fraser",              tier: "rare", also: ["Fraser"] },  // Drama, English
+      { answer: "Rachel Forbes",             tier: "schoolar", also: ["Forbes"] },  // Art
+      { answer: "Beth Ford",                 tier: "plankton", also: ["Ford"] },  // English
+      { answer: "Kevin Fraser",              tier: "plankton", also: ["Fraser"] },  // Drama, English
       { answer: "Kurt Funkenhauser",         tier: "deep_cut", also: ["Funkenhauser"] },  // STC
-      { answer: "Wes Garrod",                tier: "schoolar", also: ["Wesley Garrod", "Garrod"] },  // Co-op/Guidance
+      { answer: "Wes Garrod",                tier: "rare", also: ["Wesley Garrod", "Garrod"] },  // Co-op/Guidance
       { answer: "Emilie Gauthier-Jolliffe",  tier: "schoolar", also: ["Gauthier-Jolliffe", "Gauthier"] },  // Lead Student Success Teacher
-      { answer: "Tania Gillespie",           tier: "too_clever", also: ["Gillespie"] },  // Reception
-      { answer: "Jillian Glatt",             tier: "rare", also: ["Glatt"] },  // Art
-      { answer: "Katherine Graham-Burra",    tier: "rare", also: ["Graham-Burra", "Graham"] },  // French, Social Sciences
-      { answer: "Jessica Grennan",           tier: "rare", also: ["Grennan"] },  // English/Science
-      { answer: "Julia Hale",                tier: "rare", also: ["Hale"] },  // Spanish, LPS
+      { answer: "Tania Gillespie",           tier: "rare", also: ["Gillespie"] },  // Reception
+      { answer: "Jillian Glatt",             tier: "schoolar", also: ["Glatt"] },  // Art
+      { answer: "Katherine Graham-Burra",    tier: "plankton", also: ["Graham-Burra", "Graham"] },  // French, Social Sciences
+      { answer: "Jessica Grennan",           tier: "plankton", also: ["Grennan"] },  // English/Science
+      { answer: "Julia Hale",                tier: "schoolar", also: ["Hale"] },  // Spanish, LPS
       { answer: "Chris Hall",                tier: "deep_cut", also: ["Christopher Hall", "Hall"] },  // STC
       { answer: "Emma Jane Hamilton",        tier: "deep_cut", also: ["Emma Hamilton"] },  // ACW
       { answer: "Meg Hamilton",              tier: "deep_cut", also: ["Megan Hamilton"] },  // STC
       { answer: "David Hannah",              tier: "schoolar", also: ["Hannah"] },  // Head of English
-      { answer: "Cole Harrison-Priddle",     tier: "rare", also: ["Harrison-Priddle", "Harrison"] },  // Business
-      { answer: "Elisabeth Hiscock",         tier: "rare", also: ["Elizabeth Hiscock", "Hiscock"] },  // English
-      { answer: "Jenny Ho",                  tier: "rare", also: ["Ho"] },  // English
+      { answer: "Cole Harrison-Priddle",     tier: "schoolar", also: ["Harrison-Priddle", "Harrison"] },  // Business
+      { answer: "Elisabeth Hiscock",         tier: "plankton", also: ["Elizabeth Hiscock", "Hiscock"] },  // English
+      { answer: "Jenny Ho",                  tier: "plankton", also: ["Ho"] },  // English
       { answer: "Stephanie Howie",           tier: "schoolar", also: ["Howie"] },  // Head of Social Sciences
-      { answer: "Helena Huskilson",          tier: "schoolar", also: ["Huskilson"] },  // Guidance / LPS
-      { answer: "Karen Irvine",              tier: "too_clever", also: ["Irvine"] },  // Library
-      { answer: "Kim James",                 tier: "too_clever", also: ["James"] },  // Physical Education
-      { answer: "Meaghan Kirby",             tier: "rare", also: ["Kirby"] },  // Social Sciences, French
-      { answer: "Grace Knight",              tier: "rare", also: ["Knight"] },  // Culinary Arts
-      { answer: "Megan Koob",                tier: "rare", also: ["Koob"] },  // French
-      { answer: "Robert Laird",              tier: "rare", also: ["Rob Laird", "Laird"] },  // Math
-      { answer: "Laura Li",                  tier: "rare", also: ["Li"] },  // Languages/Social Science
-      { answer: "David Loken",               tier: "rare", also: ["Loken"] },  // Science
+      { answer: "Helena Huskilson",          tier: "rare", also: ["Huskilson"] },  // Guidance / LPS
+      { answer: "Karen Irvine",              tier: "rare", also: ["Irvine"] },  // Library
+      { answer: "Kim James",                 tier: "plankton", also: ["James"] },  // Physical Education
+      { answer: "Meaghan Kirby",             tier: "plankton", also: ["Kirby"] },  // Social Sciences, French
+      { answer: "Grace Knight",              tier: "schoolar", also: ["Knight"] },  // Culinary Arts
+      { answer: "Megan Koob",                tier: "plankton", also: ["Koob"] },  // French
+      { answer: "Robert Laird",              tier: "plankton", also: ["Rob Laird", "Laird"] },  // Math
+      { answer: "Laura Li",                  tier: "schoolar", also: ["Li"] },  // Languages/Social Science
+      { answer: "David Loken",               tier: "plankton", also: ["Loken"] },  // Science
       { answer: "Amanda MacDonald",          tier: "deep_cut", also: ["MacDonald"] },  // Student Services Clerk
-      { answer: "Taylor Macpherson",         tier: "rare" },  // English
-      { answer: "Tracy MacVicar",            tier: "too_clever", also: ["MacVicar"] },  // Office Manager
-      { answer: "Haley Marando",             tier: "one_in_a_krillion", also: ["Marando"] },
-      { answer: "Lynne Mason",               tier: "one_in_a_krillion", also: ["Mason"] },  // Budget
-      { answer: "Michelle McLachlin",        tier: "schoolar", also: ["McLachlin"] },  // IB Coordinator, Co-op
-      { answer: "Deidre MacPherson",         tier: "rare" },  // Geography
-      { answer: "Matt McLeod",               tier: "schoolar", also: ["Matthew McLeod", "McLeod"] },  // Tech Head & Guidance
-      { answer: "Rachel Minor",              tier: "rare", also: ["Minor"] },  // Science/Math
-      { answer: "Sarah Mobach",              tier: "rare", also: ["Mobach"] },  // Chemistry/Science/Math
-      { answer: "Ruth Moore",                tier: "too_clever", also: ["Moore"] },  // Attendance
-      { answer: "Chris Morrow",              tier: "plankton", also: ["Christopher Morrow", "Morrow"] },  // Vice-Principal
-      { answer: "Kyla Munro",                tier: "rare", also: ["Munro"] },  // Art
-      { answer: "Ryan Poling",               tier: "schoolar", also: ["Poling"] },  // Head of Mathematics
+      { answer: "Taylor Macpherson",         tier: "plankton" },  // English
+      { answer: "Tracy MacVicar",            tier: "rare", also: ["MacVicar"] },  // Office Manager
+      { answer: "Haley Marando",             tier: "deep_cut", also: ["Marando"] },
+      { answer: "Lynne Mason",               tier: "deep_cut", also: ["Mason"] },  // Budget
+      { answer: "Michelle McLachlin",        tier: "rare", also: ["McLachlin"] },  // IB Coordinator, Co-op
+      { answer: "Deidre MacPherson",         tier: "schoolar" },  // Geography
+      { answer: "Matt McLeod",               tier: "rare", also: ["Matthew McLeod", "McLeod"] },  // Tech Head & Guidance
+      { answer: "Rachel Minor",              tier: "plankton", also: ["Minor"] },  // Science/Math
+      { answer: "Sarah Mobach",              tier: "plankton", also: ["Mobach"] },  // Chemistry/Science/Math
+      { answer: "Ruth Moore",                tier: "rare", also: ["Moore"] },  // Attendance
+      { answer: "Chris Morrow",              tier: "too_clever", also: ["Christopher Morrow", "Morrow"] },  // Vice-Principal
+      { answer: "Kyla Munro",                tier: "schoolar", also: ["Munro"] },  // Art
+      { answer: "Ryan Poling",               tier: "one_in_a_krillion", also: ["Poling"] },  // Head of Mathematics
       { answer: "Melissa Randle",            tier: "schoolar", also: ["Randle"] },  // Head of Science
-      { answer: "Amanda Rodriguez",          tier: "rare", also: ["Rodriguez"] },  // French, Phys. Ed.
+      { answer: "Amanda Rodriguez",          tier: "plankton", also: ["Rodriguez"] },  // French, Phys. Ed.
       { answer: "Amy Rose",                  tier: "schoolar" },  // Head of Student Services
       { answer: "Fraser Rose",               tier: "deep_cut" },  // Radio
-      { answer: "Dylan Rowden",              tier: "rare", also: ["Rowden"] },  // History
-      { answer: "Sarah Runciman",            tier: "rare", also: ["Runciman"] },  // English
-      { answer: "Morgann Rymal",             tier: "rare", also: ["Rymal"] },  // English, Art
-      { answer: "Griffin Sawchuk",           tier: "rare", also: ["Sawchuk"] },  // Math/Science/Phys. Ed
-      { answer: "Darren Seymour",            tier: "plankton", also: ["Seymour"] },  // Principal
+      { answer: "Dylan Rowden",              tier: "schoolar", also: ["Rowden"] },  // History
+      { answer: "Sarah Runciman",            tier: "plankton", also: ["Runciman"] },  // English
+      { answer: "Morgann Rymal",             tier: "plankton", also: ["Rymal"] },  // English, Art
+      { answer: "Griffin Sawchuk",           tier: "plankton", also: ["Sawchuk"] },  // Math/Science/Phys. Ed
+      { answer: "Darren Seymour",            tier: "too_clever", also: ["Seymour"] },  // Principal
       { answer: "Cal Steele",                tier: "deep_cut", also: ["Steele"] },  // Summit
-      { answer: "Gregory Thome",             tier: "rare", also: ["Greg Thome", "Thome"] },  // History, Law
-      { answer: "Holly Thompson",            tier: "rare", also: ["Thompson"] },  // Tech
-      { answer: "Kim Thorne",                tier: "one_in_a_krillion", also: ["Thorne"] },  // English (on leave)
-      { answer: "Janice Tremblay",           tier: "rare", also: ["Tremblay"] },  // Social Science
-      { answer: "Justin Veri",               tier: "rare", also: ["Veri"] },  // Social Science
-      { answer: "Josh Vivian",               tier: "rare", also: ["Joshua Vivian", "Vivian"] },  // English
-      { answer: "Adam Watson",               tier: "rare" },  // English
-      { answer: "Thomas Watson",             tier: "rare" },  // Math/Science
-      { answer: "Brandon Watt",              tier: "too_clever", also: ["Watt"] },  // Physical Education, Science
-      { answer: "Julie Way",                 tier: "rare", also: ["Way"] },  // Science
-      { answer: "Javen Wilson",              tier: "rare", also: ["Wilson"] },  // Tech
-      { answer: "Eric Witherspoon",          tier: "rare", also: ["Witherspoon"] },  // Math/Science
-      { answer: "Alina Yusufzai",            tier: "rare", also: ["Yusufzai"] },  // English, History
+      { answer: "Gregory Thome",             tier: "schoolar", also: ["Greg Thome", "Thome"] },  // History, Law
+      { answer: "Holly Thompson",            tier: "schoolar", also: ["Thompson"] },  // Tech
+      { answer: "Kim Thorne",                tier: "plankton", also: ["Thorne"] },  // English (on leave)
+      { answer: "Janice Tremblay",           tier: "schoolar", also: ["Tremblay"] },  // Social Science
+      { answer: "Justin Veri",               tier: "schoolar", also: ["Veri"] },  // Social Science
+      { answer: "Josh Vivian",               tier: "plankton", also: ["Joshua Vivian", "Vivian"] },  // English
+      { answer: "Adam Watson",               tier: "plankton" },  // English
+      { answer: "Thomas Watson",             tier: "plankton" },  // Math/Science
+      { answer: "Brandon Watt",              tier: "plankton", also: ["Watt"] },  // Physical Education, Science
+      { answer: "Julie Way",                 tier: "plankton", also: ["Way"] },  // Science
+      { answer: "Javen Wilson",              tier: "schoolar", also: ["Wilson"] },  // Tech
+      { answer: "Eric Witherspoon",          tier: "plankton", also: ["Witherspoon"] },  // Math/Science
+      { answer: "Alina Yusufzai",            tier: "plankton", also: ["Yusufzai"] },  // English, History
     ],
   },
   {
