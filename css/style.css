@@ -243,13 +243,16 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 /* ---------- one player's lane (js/lane.js): projector and Chromebook ---------- */
 .lane { position: absolute; width: 440px; height: 704px; overflow: hidden; background: #0a1c30;
   box-shadow: 0 0 0 4px rgba(10, 16, 32, 0.9), 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 80px rgba(63, 208, 230, 0.08); }
-.sea-cv { position: absolute; left: 0; top: 0; width: 440px; height: 704px; image-rendering: pixelated; }
+.sea-cv { position: absolute; left: 0; top: 0; width: 440px; height: 704px; }
 .lane.right .sea-cv { transform: scaleX(-1); }
 /* soft (non-pixel) light: sun rays near the surface, a glow around the krill, a vignette at the edges */
-.rays { position: absolute; left: 0; right: 0; top: 272px; height: 900px; pointer-events: none; mix-blend-mode: screen;
-  background: repeating-linear-gradient(100deg, rgba(190, 235, 255, 0.16) 0 38px, transparent 38px 120px);
+.rays { position: absolute; left: -40px; right: -40px; top: 272px; height: 900px; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(103deg, transparent 18%, rgba(190, 235, 255, 0.13) 20%, rgba(190, 235, 255, 0.05) 27%, transparent 30%,
+              transparent 52%, rgba(190, 235, 255, 0.10) 54%, transparent 60%, transparent 68%, rgba(190, 235, 255, 0.12) 70%, rgba(190, 235, 255, 0.04) 76%, transparent 79%);
+  filter: blur(3px); background-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 80%); mask-image: linear-gradient(180deg, #000 0%, transparent 80%);
-  animation: rays 12s ease-in-out infinite alternate; }
+  animation: lane-rays 10s ease-in-out infinite alternate; }
+@keyframes lane-rays { from { background-position: -24px 0; } to { background-position: 24px 0; } }
 @keyframes rays { to { background-position: 90px 0; } }
 .glow { position: absolute; top: 272px; width: 260px; height: 200px; transform: translate(-50%, -50%); pointer-events: none;
   background: radial-gradient(ellipse, rgba(140, 220, 255, 0.22), transparent 65%); }

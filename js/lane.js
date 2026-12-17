@@ -1,123 +1,171 @@
-// One player's lane of ocean: the krill, the scrolling sea, the depth gauge, tier lines and effects.
+// One player's lane of ocean: the krill, the sea, the depth gauge, tier lines and effects.
 // The projector shows two of these; each Chromebook shows its own player's one.
 //
-// The sea is built once from assets/ocean.png. That art only covers 0–7,000 m at 0.4 px per metre,
-// which made dives look tiny, so it is stretched to PX_PER_M by repeating its rows (keeping the
-// dither pattern), then specks and sea creatures from the art are sprinkled back in.
+// The sea is painted in code in a soft style: a smooth gradient that darkens with depth, dark
+// silhouettes of rock, kelp and coral along the trench walls, and drifting specks. Only the sky and
+// ship at the surface come from the pixel art (assets/ocean.png).
 window.KSSSea = (function () {
-  const PX_PER_M = 2;            // screen px per metre (the original art was 0.4)
-  const K = PX_PER_M / 4;        // art px per metre (the art is drawn at 4x)
-  const W = 110, SURF = 68;      // art width; surface row (the krill line sits 68 art px down a lane)
-  const OK = 0.1;                // the original art's art px per metre
-  const FLOOR = 780;             // the seabed starts on this row of the original art
-  let worldP = null;
-
+  const PX_PER_M = 2;            // screen px per metre
+  const KRILL_Y = 272;           // the krill's line in a lane
+  // water colour by depth [metres, r, g, b]
+  const WATER = [[0, 59, 147, 184], [150, 42, 118, 170], [600, 30, 92, 145], [1500, 20, 64, 108],
+                 [3000, 12, 40, 72], [5000, 7, 22, 42], [7000, 3, 10, 20], [9000, 2, 6, 12]];
+  function water(m, a = 1) {
+    let i = 0;
+    while (i < WATER.length - 2 && m > WATER[i + 1][0]) i++;
+    const A = WATER[i], B = WATER[i + 1], t = Math.max(0, Math.min(1, (m - A[0]) / (B[0] - A[0])));
+    const c = [1, 2, 3].map((k) => Math.round(A[k] + (B[k] - A[k]) * t));
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  }
   function rng(seed) {
     return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
 
-  function build(img) {
-    const H0 = img.naturalHeight;
-    const c0 = document.createElement("canvas");
-    c0.width = W; c0.height = H0;
-    const x0 = c0.getContext("2d");
-    x0.drawImage(img, 0, 0);
-    const src = x0.getImageData(0, 0, W, H0).data;
-    const at = (x, y) => (y * W + x) * 4;
-    const key = (x, y) => { const i = at(x, y); return (src[i] << 16) | (src[i + 1] << 8) | src[i + 2]; };
+  // ---------- silhouettes (drawn once, in black; drawn faded over the water so they take its colour) ----------
+  function kelp(ctx, x, y, h, r) {
+    const sway = (r() - 0.5) * 50, steps = Math.floor(h / 15);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + sway, y - h / 2, x + sway * 0.4, y - h); ctx.stroke();
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps, px = x + sway * 2 * t * (1 - t) + sway * 0.4 * t * t, py = y - h * t;
+      const len = 16 * (1 - t * 0.55);
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(px - len, py + len * 0.55); ctx.lineTo(px, py); ctx.lineTo(px + len, py + len * 0.55);
+      ctx.stroke();
+    }
+  }
+  function coral(ctx, x, y, len, ang, w, depth, r) {
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    ctx.lineCap = "round"; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+    if (depth <= 0) return;
+    const n = 2 + (r() < 0.35 ? 1 : 0);
+    for (let k = 0; k < n; k++)
+      coral(ctx, x2, y2, len * (0.62 + r() * 0.2), ang + (k - (n - 1) / 2) * (0.5 + r() * 0.3), Math.max(2, w * 0.68), depth - 1, r);
+  }
+  function rock(ctx, w, y, h, r) {
+    // a ledge sticking out of the left wall, flat against it
+    ctx.beginPath(); ctx.moveTo(0, y - h);
+    const n = 9;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, a = -Math.PI / 2 + t * Math.PI;
+      const rr = 0.75 + r() * 0.35;
+      ctx.lineTo(Math.cos(a) * w * rr, y - h / 2 + Math.sin(a) * h / 2 * rr);
+    }
+    ctx.lineTo(0, y); ctx.closePath(); ctx.fill();
+  }
+  const CL_W = 230, CL_H = 520;
+  let clusters = null;
+  function makeClusters() {
+    clusters = [];
+    for (let n = 0; n < 10; n++) {
+      const r = rng(9001 + n * 77);
+      const c = document.createElement("canvas");
+      c.width = CL_W; c.height = CL_H;
+      const g = c.getContext("2d");
+      g.fillStyle = g.strokeStyle = "#000";
+      const base = CL_H - 10 - r() * 40, rw = 60 + r() * 70, rh = 50 + r() * 70;
+      rock(g, rw, base, rh, r);
+      if (r() < 0.6) rock(g, rw * 0.6, base - rh * 0.7, rh * 0.6, r);
+      const top = base - rh * 0.9;
+      const plants = 1 + Math.floor(r() * 3);
+      for (let k = 0; k < plants; k++) {
+        const px = 14 + r() * (rw * 0.85);
+        if (r() < 0.55) kelp(g, px, top + r() * 20, 160 + r() * (CL_H - 260), r);
+        else coral(g, px, top + 10, 28 + r() * 22, -Math.PI / 2 + (r() - 0.5) * 0.6, 7, 4, r);
+      }
+      clusters.push(c);
+    }
+  }
 
-    // "detail" pixels: rare colours (creatures) and lone specks (all 8 neighbours differ)
-    const count = new Map();
-    for (let y = 0; y < H0; y++) for (let x = 0; x < W; x++) { const k = key(x, y); count.set(k, (count.get(k) || 0) + 1); }
-    const TOP = SURF + 4;
-    const detail = new Uint8Array(W * H0);
-    for (let y = TOP; y < FLOOR; y++) for (let x = 0; x < W; x++) {
-      const k = key(x, y);
-      let lone = true;
-      for (let dy = -1; dy <= 1 && lone; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const nx = x + dx, ny = y + dy;
-        if (nx >= 0 && nx < W && ny >= 0 && ny < H0 && key(nx, ny) === k) { lone = false; break; }
+  // ---------- painting one lane view ----------
+  let sky = null;
+  const api = { PX_PER_M, paint, ver: 0 };   // ver changes when the sky art arrives, so lanes repaint
+  const skyImg = new Image();
+  skyImg.onload = () => { sky = skyImg; api.ver++; };
+  skyImg.src = "assets/ocean.png";
+  function wallX(m, side) {
+    // jagged trench wall: grows wider with depth
+    const base = 14 + Math.min(70, Math.max(0, m - 30) / 60);
+    const n = (k) => { const r = rng(Math.floor(k) * 131 + side * 7); return r(); };
+    const f = m / 22, t = f - Math.floor(f), a = n(f), b = n(f + 1);
+    return base + (a + (b - a) * t) * 26;
+  }
+  function paint(ctx, W, H, d) {
+    if (!clusters) makeClusters();
+    const topM = d - KRILL_Y / PX_PER_M, botM = topM + H / PX_PER_M;
+    const yOf = (m) => KRILL_Y + (m - d) * PX_PER_M;
+    const surfY = yOf(0);
+    // water: smooth gradient for exactly the depths on screen
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    for (let k = 0; k <= 4; k++) { const m = topM + (botM - topM) * k / 4; g.addColorStop(k / 4, water(Math.max(0, m))); }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // a soft lighter column down the middle, like light from above
+    const glow = ctx.createLinearGradient(0, 0, W, 0);
+    glow.addColorStop(0, "rgba(120,190,240,0)"); glow.addColorStop(0.5, `rgba(120,190,240,${Math.max(0.04, 0.16 - d / 20000)})`); glow.addColorStop(1, "rgba(120,190,240,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, Math.max(0, surfY), W, H);
+
+    // far layer of silhouettes (fainter, smaller), then near layer (darker)
+    const BAND = 110;   // metres between clusters on each wall
+    for (const [layer, alpha, scale, inset] of [[1, 0.2, 0.7, 50], [0, 0.5, 1, 0]]) {
+      const b0 = Math.floor((topM - 40) / BAND), b1 = Math.ceil((botM + CL_H / PX_PER_M) / BAND);
+      for (let b = Math.max(1, b0); b <= b1; b++) for (const side of [0, 1]) {
+        const r = rng(b * 977 + side * 31 + layer * 5);
+        if (r() < (layer ? 0.45 : 0.25)) continue;
+        const m = b * BAND + r() * BAND * 0.6;
+        const c = clusters[Math.floor(r() * clusters.length)];
+        const w = CL_W * scale, h = CL_H * scale, y = yOf(m) - h;
+        if (y > H || y + h < 0) continue;
+        ctx.globalAlpha = alpha * Math.min(1, m / 120);
+        if (side === 0) ctx.drawImage(c, inset, y, w, h);
+        else { ctx.save(); ctx.translate(W - inset, y); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0, w, h); ctx.restore(); }
       }
-      if (lone || count.get(k) < 100) detail[y * W + x] = 1;
     }
-    // a clean copy of the water: details replaced by the same dither phase two rows away
-    const clean = new Uint8ClampedArray(src);
-    for (let y = TOP; y < FLOOR; y++) for (let x = 0; x < W; x++) {
-      if (!detail[y * W + x]) continue;
-      let from = null;
-      for (const d of [2, -2, 4, -4, 6, -6, 8, -8]) {
-        const yy = y + d;
-        if (yy >= TOP && yy < FLOOR && !detail[yy * W + x]) { from = at(x, yy); break; }
-      }
-      const i = at(x, y);
-      if (from === null) from = at(x > 0 ? x - 1 : x + 1, y);
-      for (let c = 0; c < 4; c++) clean[i + c] = src[from + c];
-    }
-    // the details themselves: lone specks, and creatures (groups of touching detail pixels)
-    const seen = new Uint8Array(W * H0), specks = [], sprites = [];
-    for (let y = TOP; y < FLOOR; y++) for (let x = 0; x < W; x++) {
-      if (!detail[y * W + x] || seen[y * W + x]) continue;
-      const stack = [[x, y]], px = [];
-      seen[y * W + x] = 1;
-      while (stack.length) {
-        const [cx, cy] = stack.pop();
-        px.push([cx, cy]);
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const nx = cx + dx, ny = cy + dy;
-          if (nx >= 0 && nx < W && ny >= TOP && ny < FLOOR && detail[ny * W + nx] && !seen[ny * W + nx]) { seen[ny * W + nx] = 1; stack.push([nx, ny]); }
+    ctx.globalAlpha = 1;
+
+    // trench walls
+    for (const side of [0, 1]) {
+      for (const [alpha, extra] of [[0.28, 18], [0.6, 0]]) {
+        ctx.fillStyle = `rgba(2,6,14,${alpha})`;
+        ctx.beginPath();
+        const x0 = side ? W : 0;
+        ctx.moveTo(x0, Math.max(surfY, 0));
+        for (let y = Math.max(surfY, 0); y <= H + 16; y += 16) {
+          const m = topM + y / PX_PER_M, x = wallX(m, side) + extra;
+          ctx.lineTo(side ? W - x : x, y);
         }
+        ctx.lineTo(x0, H + 16); ctx.closePath(); ctx.fill();
       }
-      if (px.length <= 2) { px.forEach(([sx, sy]) => specks.push({ y: sy, i: at(sx, sy) })); continue; }
-      const xs = px.map((p) => p[0]), ys = px.map((p) => p[1]);
-      const bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1;
-      if (bw > 32 || bh > 32) continue;
-      sprites.push({ x: bx, y: by, w: bw, h: bh, px: px.map(([sx, sy]) => ({ dx: sx - bx, dy: sy - by, i: at(sx, sy) })) });
     }
 
-    // the world: sky as drawn, water stretched, seabed as drawn
-    const floorM = (FLOOR - TOP) / OK;
-    const floorAt = Math.round(TOP + floorM * K);
-    const HW = floorAt + (H0 - FLOOR);
-    const out = new ImageData(W, HW), o = out.data;
-    const copyRow = (from, fy, ty) => { for (let x = 0; x < W; x++) { const a = at(x, fy), b = (ty * W + x) * 4; for (let c = 0; c < 4; c++) o[b + c] = from[a + c]; } };
-    for (let y = 0; y < TOP; y++) copyRow(src, y, y);
-    for (let y = TOP; y < floorAt; y++) {
-      const oy = TOP + (y - TOP) / K * OK;
-      copyRow(clean, Math.min(FLOOR - 2 + (y & 1), 2 * Math.floor(oy / 2) + (y & 1)), y);
+    // drifting specks (fixed in the water, so they stream past as the krill dives)
+    const SB = 25;
+    for (let b = Math.max(0, Math.floor(topM / SB)); b <= Math.ceil(botM / SB); b++) {
+      const r = rng(b * 4099 + 3);
+      for (let k = 0; k < 5; k++) {
+        const m = b * SB + r() * SB, x = 30 + r() * (W - 60), rad = 0.8 + r() * 1.8, a = 0.15 + r() * 0.4;
+        const y = yOf(m);
+        if (m < 2 || y < -4 || y > H + 4) continue;
+        ctx.fillStyle = `rgba(190,230,255,${a})`;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+        if (r() < 0.12) { ctx.strokeStyle = `rgba(190,230,255,${a})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + 14, y - 10, rad * 3, 0, 7); ctx.stroke(); }
+      }
     }
-    for (let y = FLOOR; y < H0; y++) copyRow(src, y, floorAt + (y - FLOOR));
-    const mapY = (sy) => TOP + (sy - TOP) / OK * K;
-    const put = (x, y, i) => { if (x < 0 || x >= W || y < TOP || y >= floorAt) return; const b = (y * W + x) * 4; for (let c = 0; c < 4; c++) o[b + c] = src[i + c]; };
-    const r = rng(20261216);
-    const stretch = K / OK;   // how many times taller the water is now
-    // specks: keep the art's density by scattering extra copies of each one nearby
-    for (const s of specks) for (let j = 0; j < stretch; j++)
-      put(Math.floor(r() * W), Math.round(mapY(s.y) + (r() - 0.5) * 60), s.i);
-    // creatures: each at its own depth, plus a few copies at similar depths
-    for (const sp of sprites) for (let j = 0; j < Math.ceil(stretch) - 1; j++) {
-      const y0 = Math.round(mapY(sp.y) + (j ? (r() - 0.5) * 360 : 0));
-      const x0 = j ? 18 + Math.floor(r() * (W - 36 - sp.w)) : sp.x;
-      if (y0 < TOP + 8 || y0 + sp.h >= floorAt - 4) continue;
-      for (const p of sp.px) put(x0 + p.dx, y0 + p.dy, p.i);
-    }
-    const cv = document.createElement("canvas");
-    cv.width = W; cv.height = HW;
-    cv.getContext("2d").putImageData(out, 0, 0);
-    return { canvas: cv, maxM: (HW - SURF - (704 - 272) / 4) / K };
-  }
 
-  function world() {
-    if (!worldP) worldP = new Promise((res, rej) => {
-      const img = new Image();
-      img.onload = () => res(build(img));
-      img.onerror = rej;
-      img.src = "assets/ocean.png";
-    });
-    return worldP;
+    // sky and ship (pixel art) above the surface
+    if (sky && surfY > 0) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sky, 0, 0, 110, 72, 0, surfY - 68 * 4, 440, 288);
+      ctx.imageSmoothingEnabled = true;
+    }
   }
-  return { PX_PER_M, K, SURF, W, world };
+  return api;
 })();
 
 window.KSSLane = {
@@ -125,10 +173,12 @@ window.KSSLane = {
   create(el, { side = "left", krill = "assets/krill-p1.png" } = {}) {
     const cfg = KSS_CONFIG, PX = KSSSea.PX_PER_M, KRILL_Y = 272, LANE_H = 704, LANE_W = 440;
     const right = side === "right";
+    // canvas resolution: sharper on big or high-density screens, capped for slow Chromebooks
+    const RES = Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * innerHeight / 900));
     const kx = right ? 176 : 264;   // krill centre in the lane
     el.classList.add("lane", right ? "right" : "left");
     el.innerHTML = `
-      <canvas class="sea-cv" width="${KSSSea.W}" height="${LANE_H / 4}"></canvas>
+      <canvas class="sea-cv" width="${LANE_W * RES}" height="${LANE_H * RES}"></canvas>
       <div class="rays"></div>
       <div class="glow" style="left:${kx}px"></div>
       <div class="lines"></div>
@@ -141,8 +191,7 @@ window.KSSLane = {
     const q = (c) => el.querySelector(c);
     const cv = q(".sea-cv"), ctx = cv.getContext("2d"), railIn = q(".rail-in"), tag = q(".dtag");
     const linesEl = q(".lines"), fx = q(".fx"), krillEl = q(".krill"), pose = q(".pose"), rays = q(".rays"), tierbox = q(".tierbox");
-    let world = null, maxM = 7000;
-    KSSSea.world().then((w) => { world = w.canvas; maxM = w.maxM; last.top = null; }).catch(() => {});
+    ctx.scale(RES, RES);
 
     // ---------- dive animation ----------
     let anim = { from: 0, to: 0, t0: 0, dur: 1 };
@@ -208,18 +257,15 @@ window.KSSLane = {
 
     const last = {};
     function frame(now) {
-      const d = Math.max(0, depth(now)), dc = Math.min(d, maxM);
-      const top = Math.round(dc * KSSSea.K);
-      if (world && last.top !== top) {
-        last.top = top;
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        ctx.drawImage(world, 0, top, cv.width, cv.height, 0, 0, cv.width, cv.height);
-      }
+      const d = Math.max(0, depth(now));
+      const key = Math.round(d * PX * 2) + ":" + KSSSea.ver;   // repaint only when the view has moved
+      if (last.paint !== key) { last.paint = key; KSSSea.paint(ctx, LANE_W, LANE_H, d); }
       const label = (Math.round(d / 10) * 10).toLocaleString("en-US") + "m";
       if (last.label !== label) { last.label = label; tag.textContent = label; }
-      const ro = Math.max(0, 1 - d / 400).toFixed(2);
-      if (last.ro !== ro) { last.ro = ro; rays.style.opacity = ro; rays.style.transform = `translateY(${Math.round(-d * PX)}px)`; }
-      else if (+ro > 0) rays.style.transform = `translateY(${Math.round(-d * PX)}px)`;
+      // light rays: start at the surface, then stay in view, fading as the krill goes deeper
+      const ro = Math.max(0.18, 1 - d / 2500).toFixed(2), ry = Math.max(0, Math.round(KRILL_Y - d * PX));
+      if (last.ro !== ro) { last.ro = ro; rays.style.opacity = ro; }
+      if (last.ry !== ry) { last.ry = ry; rays.style.transform = `translateY(${ry - KRILL_Y}px)`; }
       drawRail(d);
       for (const l of lines) {
         l.el.style.transform = `translateY(${Math.round(KRILL_Y + (l.m - d) * PX)}px)`;

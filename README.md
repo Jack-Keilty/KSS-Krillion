@@ -62,8 +62,9 @@ player, at the same moment the audience sees it.
 **The look:** every screen uses the pixel-art concept. The projector is a fixed 1280×960 stage that
 scales to fit the screen: each player's lane scrolls its ocean and depth gauge as their krill sinks
 (2 px per metre, `PX_PER_M` in `js/lane.js`), and the depth map in the middle shows both krill on
-grabber arms. The lane ocean is built from `assets/ocean.png` when the page loads, stretched deeper
-with its specks and sea creatures scattered back in. Behind everything is a soft deep-sea backdrop
+grabber arms. The lane ocean is painted in code in a soft style (`KSSSea.paint` in `js/lane.js`): a
+smooth gradient that darkens with depth, light rays, dark rock, kelp and coral silhouettes on the
+trench walls, and drifting specks. Only the sky and ship at the surface come from `assets/ocean.png`. Behind everything is a soft deep-sea backdrop
 with a vignette, and the frame is see-through. The Chromebooks use a 1280×720 version of the same
 style. The artwork is in `assets/` (scaled up 4× with crisp pixels), and the font is VT323 by Peter
 Hull (SIL Open Font License) in `css/fonts/`.
