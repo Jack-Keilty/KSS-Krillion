@@ -32,6 +32,9 @@ answers are checked there.
 3. A player types an answer and presses **Dive** or Enter:
    - On the list: locked in.
    - Close spelling ("rudolf"): the box shows **"rudolf" → "Rudolph"**. Dive or Enter again confirms, or they can edit it.
+     The autocorrect is very forgiving: a few typos or swapped letters ("satrun"), sound-alike spellings ("jupitor"),
+     missing spaces ("figureskating"), just the start of a word ("sask") or part of a name ("bonsal") all get a suggestion.
+     If it fits two answers equally well (a last name two staff share, "skating"), the player is asked to be more specific.
    - Not on the list: "No match — try again" (they can keep trying until time runs out).
    - Locked in: "🔒 Locked in! Waiting for [other player]".
 4. The prompt ends the moment both players have locked in, or when the timer runs out. No answer = 0.
