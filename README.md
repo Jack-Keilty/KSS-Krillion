@@ -8,13 +8,17 @@ dive depth live. The contestants only see the prompt, their timer and "locked in
 
 Live site: **https://jack-keilty.github.io/KSS-Krillion/**
 
-| Page | Open it on | What it does |
-|---|---|---|
-| [`host.html`](https://jack-keilty.github.io/KSS-Krillion/host.html) | Your computer | Run the game: start prompts, override scores, reset |
-| [`screen.html`](https://jack-keilty.github.io/KSS-Krillion/screen.html) | Your computer, on the projector (F11 = full screen) | What the audience sees |
-| [`player.html?p=1`](https://jack-keilty.github.io/KSS-Krillion/player.html?p=1) | Chromebook 1 | Contestant 1 |
-| [`player.html?p=2`](https://jack-keilty.github.io/KSS-Krillion/player.html?p=2) | Chromebook 2 | Contestant 2 |
-| [`index.html`](https://jack-keilty.github.io/KSS-Krillion/) | Anywhere | Links to all of the above |
+Everything is one page. Open the site and pick who the device is:
+
+| Role | Open it on | What it shows | Direct link |
+|---|---|---|---|
+| **Player 1** | Chromebook 1 | Prompt, timer and answer box only | [`?role=player1`](https://jack-keilty.github.io/KSS-Krillion/?role=player1) |
+| **Player 2** | Chromebook 2 | Prompt, timer and answer box only | [`?role=player2`](https://jack-keilty.github.io/KSS-Krillion/?role=player2) |
+| **Host** | Your computer | Controls: start prompts, override scores, reset | [`?role=host`](https://jack-keilty.github.io/KSS-Krillion/?role=host) |
+| **Projector** | Your computer, on the projector (F11 = full screen) | What the audience sees. Display only, no controls | [`?role=projector`](https://jack-keilty.github.io/KSS-Krillion/?role=projector) |
+
+The direct links skip the picker, which makes them handy to bookmark on each device. The host page has a
+"change role" link to get back to the picker. Old links like `player.html?p=1` still work and redirect.
 
 The player page never loads `questions.js`. The answer list stays on your computer, and
 answers are checked there.
@@ -85,9 +89,9 @@ it as `js/vendor/peerjs.min.js`. The game checks there first.
 
 ## Testing on one computer
 
-Open the host page, then the projector and both player links in other tabs of the same browser.
+Open the site four times in tabs of the same browser and pick a different role in each.
 The player tabs connect through PeerJS exactly like the Chromebooks will. To test with no
-internet at all, add `?local` to every link (for example `player.html?p=1&local`).
+internet at all, add `?local` to every link (for example `?role=player1&local`).
 
 ## Putting it online (GitHub Pages)
 

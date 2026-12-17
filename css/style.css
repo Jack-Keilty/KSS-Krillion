@@ -11,7 +11,7 @@
   --abyss: #01060d;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body, #app { margin: 0; height: 100%; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
@@ -79,7 +79,7 @@ button { font: inherit; cursor: pointer; }
 .dive-btn:disabled, .answer-bar input:disabled { opacity: 0.45; cursor: default; }
 
 /* ---------------- SCREEN (projector) ---------------- */
-.screen { position: relative; z-index: 1; height: 100%; display: grid; grid-template-rows: auto auto 1fr; }
+.screen { position: relative; z-index: 1; height: 100%; display: grid; grid-template-rows: auto auto auto 1fr; }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; }
 .logo { font-weight: 900; font-size: 1.6rem; letter-spacing: 0.06em; }
 .logo b { color: var(--accent); }
@@ -140,5 +140,8 @@ button { font: inherit; cursor: pointer; }
 
 /* ---------------- LAUNCHER ---------------- */
 .launch { position: relative; z-index: 1; max-width: 680px; margin: 8vh auto; padding: 30px; }
-.launch a { display: block; padding: 16px 20px; margin: 10px 0; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 1.2rem; }
+.launch a, .launch .roles a { display: block; padding: 16px 20px; margin: 10px 0; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 1.2rem; }
 .launch a small { display: block; color: var(--muted); font-weight: 500; font-size: 0.9rem; }
+.launch .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.launch .roles a { margin: 0; }
+.launch { overflow: auto; }

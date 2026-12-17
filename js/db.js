@@ -164,7 +164,9 @@
   const params = new URLSearchParams(location.search);
   const forceLocal = params.has("local") || cfg.sync === "local";
   window.KSS_SYNC = forceLocal ? "local" : cfg.sync;
-  window.kssDB = (async () => {
+  window.kssLoadScript = loadScript;
+  // Connect for one role: "host" | "projector" | "p1" | "p2"
+  window.kssConnect = async (role) => {
     if (!forceLocal && cfg.sync === "firebase" && cfg.firebase) {
       const v = "10.12.2";
       await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
@@ -172,10 +174,10 @@
       return FirebaseDB(cfg.firebase);
     }
     // PeerJS: players connect to the host. The host and projector share LocalDB.
-    if (!forceLocal && cfg.sync === "peerjs" && window.KSS_ROLE === "player") {
+    if (!forceLocal && cfg.sync === "peerjs" && (role === "p1" || role === "p2")) {
       await window.kssLoadPeerJS();
-      return PeerClientDB(params.get("p") === "2" ? "p2" : "p1");
+      return PeerClientDB(role);
     }
     return LocalDB();
-  })();
+  };
 })();

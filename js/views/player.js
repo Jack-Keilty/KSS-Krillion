@@ -1,0 +1,130 @@
+// Player view: what a contestant sees on their Chromebook.
+// Never loads questions.js: contestants never receive answers, tiers or scores.
+window.KSSViews.player = async function (P) {
+  const cfg = KSS_CONFIG, { esc } = KSSUI;
+  KSSUI.bubbles(10);
+  const $ = (id) => document.getElementById(id);
+  let db;
+  try { db = await kssConnect(P); }
+  catch (e) {
+    $("status").innerHTML = '<span class="big">⚠️</span>Couldn’t load the game’s connection code.<br>Check this Chromebook is online.';
+    return;
+  }
+  let connState = db.onStatus ? "connecting" : "connected";
+
+  let game = null, names = {}, fb = null;
+  let pending = null;          // id of an attempt awaiting the host's reply
+  let pendingTimer = null;
+  let lastSentText = "";
+  let lastIndex = null, lastPhase = null;
+
+
+  const locked = () => game && fb && fb.q === game.index && fb.status === "locked";
+  const canAnswer = () => game && game.phase === "prompt" && !locked() && KSSUI.secondsLeft(game, db) > 0;
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!canAnswer() || pending) return;
+    const text = $("input").value.trim();
+    if (!text) { showFb('<span class="fb bad">Type an answer first</span>'); return; }
+    pending = Math.random().toString(36).slice(2, 10);
+    lastSentText = text;
+    db.set("sub/" + P, { id: pending, q: game.index, text, at: db.now() });
+    render();
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(() => {
+      if (pending) { pending = null; showFb('<span class="fb bad">No reply from the host — try again</span>'); render(); }
+    }, 5000);
+  });
+
+  function showFb(html) { $("feedback").innerHTML = html; }
+
+  function onFeedback() {
+    if (!fb || !game || fb.q !== game.index) return;
+    if (pending && fb.id === pending) { pending = null; clearTimeout(pendingTimer); }
+    else if (fb.status !== "locked" && fb.status !== "timeout") return; // stale reply
+    if (fb.status === "suggest") {
+      showFb(`<span class="fb suggest"><span class="from">“${esc(lastSentText)}”</span> → <span class="to">“${esc(fb.text)}”</span>
+              <small>Press Enter or DIVE again to confirm · or edit</small></span>`);
+      $("input").value = fb.text;
+      $("input").focus();
+      $("input").select();
+    } else if (fb.status === "nomatch") {
+      showFb('<span class="fb bad">No match — try again</span>');
+      $("input").select();
+    } else if (fb.status === "empty") {
+      showFb('<span class="fb bad">Type an answer first</span>');
+    } else if (fb.status === "closed") {
+      showFb('<span class="fb bad">Time’s up!</span>');
+    }
+  }
+
+  function render() {
+    const name = names[P] || (P === "p1" ? "Player 1" : "Player 2");
+    $("who").innerHTML = `${esc(name)}<small>${P === "p1" ? "Player 1" : "Player 2"}</small>`;
+    const phase = game ? game.phase : "lobby";
+
+    // new prompt -> reset the input
+    if (game && (game.index !== lastIndex || phase !== lastPhase)) {
+      if (phase === "prompt" && (game.index !== lastIndex || lastPhase !== "prompt")) {
+        $("input").value = ""; showFb(""); pending = null;
+        setTimeout(() => $("input").focus(), 50);
+      }
+      lastIndex = game.index; lastPhase = phase;
+    }
+
+    // progress pips
+    const total = (game && game.total) || cfg.promptsPerGame;
+    let pips = "";
+    for (let i = 0; i < total; i++) {
+      const cls = !game || phase === "lobby" ? "" : phase === "final" || i < game.index ? "done" : i === game.index ? "now" : "";
+      pips += `<i class="${cls}"></i>`;
+    }
+    $("progress").innerHTML = pips;
+
+    const showCard = connState === "connected" && (phase === "prompt" || phase === "reveal");
+    $("card").classList.toggle("hidden", !showCard);
+    $("status").classList.toggle("hidden", showCard);
+    if (showCard) {
+      $("count").textContent = `Prompt ${game.index + 1} of ${total}`;
+      $("prompt").textContent = game.prompt;
+    } else if (connState !== "connected") {
+      $("status").innerHTML = `<span class="big">📡</span><span class="dots">Connecting to the host</span>`;
+    } else if (phase === "final") {
+      $("status").innerHTML = '<span class="big">🏁</span>That’s the last prompt!<br>Look up at the big screen.';
+      showFb("");
+    } else {
+      $("status").innerHTML = `<span class="big">🤿</span><span class="dots">Waiting for the host to start</span>`;
+    }
+
+    if (locked()) showFb('<span class="fb ok">🔒 Answer locked in — wait for the next prompt</span>');
+    else if (phase === "reveal") showFb('<span class="fb bad">Time’s up! Wait for the next prompt</span>');
+
+    const can = canAnswer() && connState === "connected";
+    $("input").disabled = !can;
+    $("dive").disabled = !can || !!pending;
+    $("dive").textContent = pending ? "…" : "DIVE";
+    tick();
+  }
+
+  function tick() {
+    const secs = KSSUI.secondsLeft(game, db);
+    const active = game && game.phase === "prompt" && !locked();
+    $("secs").textContent = active ? secs : "–";
+    const frac = active ? Math.max(0, (game.endsAt - db.now()) / (cfg.secondsPerPrompt * 1000)) : 0;
+    $("ring").setAttribute("stroke-dashoffset", String(175.9 * (1 - Math.min(1, frac))));
+    $("ring").setAttribute("stroke", secs <= 10 ? "#fb7185" : "#22d3ee");
+    $("timer").classList.toggle("low", active && secs <= 10);
+    if (game && game.phase === "prompt" && secs === 0 && !$("input").disabled) render();
+  }
+  setInterval(tick, 250);
+
+  if (db.onStatus) db.onStatus((s) => { connState = s; render(); });
+  db.on("game", (g) => { game = g; render(); });
+  db.on("names", (n) => { names = n || {}; render(); });
+  db.on("fb/" + P, (f) => { fb = f; onFeedback(); render(); });
+
+  // heartbeat so the host can see we're connected
+  const beat = () => db.set("presence/" + P, db.now());
+  beat(); setInterval(beat, 4000);
+};

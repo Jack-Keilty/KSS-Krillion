@@ -7,19 +7,164 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="launch">
-  <div class="eyebrow">Holiday Pep Rally</div>
-  <h1 id="title" style="font-size:3rem;margin:6px 0 20px"></h1>
-  <a href="host.html">🎛️ Host controls <small>Your computer — run the game from here</small></a>
-  <a href="screen.html">📽️ Projector screen <small>Your computer, dragged onto the projector (press F11 for full screen)</small></a>
-  <a href="player.html?p=1">🤿 Player 1 <small>School Chromebook #1</small></a>
-  <a href="player.html?p=2">🤿 Player 2 <small>School Chromebook #2</small></a>
+<!-- One page for everyone. ?role=host | projector | player1 | player2 picks the view.
+     Each view loads only the code it needs: the player view never loads questions.js. -->
+<div id="app">
+  <div class="launch hidden" id="picker">
+    <div class="eyebrow">Holiday Pep Rally</div>
+    <h1 id="title" style="font-size:3rem;margin:6px 0 20px"></h1>
+    <p class="muted" style="margin-top:-8px">Who is this device?</p>
+    <div class="roles">
+      <a data-role="player1">🤿 Player 1 <small>School Chromebook #1</small></a>
+      <a data-role="player2">🤿 Player 2 <small>School Chromebook #2</small></a>
+      <a data-role="host">🎛️ Host <small>Your computer: runs the game</small></a>
+      <a data-role="projector">📽️ Projector <small>Your computer, same browser as the host (F11 for full screen)</small></a>
+    </div>
+  </div>
 </div>
+
+<template id="tpl-host">
+<div class="host">
+  <div class="row" style="justify-content:space-between">
+    <h2>🎛️ Host controls <span class="muted" id="mode" style="font-size:0.9rem;font-weight:500"></span>
+      <a href="index.html" class="muted" style="font-size:0.85rem;font-weight:500;margin-left:10px">change role</a></h2>
+    <div class="row" style="margin:0">
+      <button class="act alt" id="openScreen">Open projector screen ↗</button>
+      <label><input type="checkbox" id="live"> Show answers on projector as they lock in</label>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <div class="row hidden" id="hubRow"><span class="dot" id="hubDot"></span><span id="hubMsg"></span></div>
+    <div class="row">
+      <label>Player 1 name <input type="text" id="n1" placeholder="Player 1"></label>
+      <span id="c1"></span>
+      <label>Player 2 name <input type="text" id="n2" placeholder="Player 2"></label>
+      <span id="c2"></span>
+      <button class="act alt" id="saveNames">Save names</button>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <div class="eyebrow" id="phaseLbl">Lobby</div>
+        <h2 id="promptLbl" style="margin-top:6px">Waiting to start</h2>
+      </div>
+      <div class="timer-big" id="timer"></div>
+    </div>
+    <div class="row" id="buttons"></div>
+  </div>
+
+  <div class="players" id="players"></div>
+
+  <div class="card panel" id="listCard">
+    <div class="eyebrow" style="margin-bottom:8px">Answer list for this prompt (host only)</div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="row" style="margin-top:20px">
+    <button class="act danger" id="reset">Reset game (clears all scores)</button>
+  </div>
+</div>
+</template>
+
+<template id="tpl-projector">
+<div class="screen">
+  <div class="topbar">
+    <div class="logo" id="logo"></div>
+    <div class="eyebrow" id="count"></div>
+    <div class="big-timer" id="timer"></div>
+  </div>
+  <div class="prompt-card panel" id="card">
+    <h1 id="prompt"></h1>
+  </div>
+  <div class="cards">
+    <div>
+      <div class="lane-head"><span class="name" id="name1"></span><span class="depth" id="depth1"></span></div>
+      <div class="ans-card panel" id="ans1"></div>
+    </div>
+    <div>
+      <div class="lane-head"><span class="name" id="name2"></span><span class="depth" id="depth2"></span></div>
+      <div class="ans-card panel" id="ans2"></div>
+    </div>
+  </div>
+  <div class="ocean" id="ocean">
+    <div class="ruler" id="ruler"></div>
+    <div class="diver p1" id="d1" style="left:25%"><div class="icon">🤿</div><div class="tag" id="t1"></div></div>
+    <div class="diver p2" id="d2" style="left:75%"><div class="icon">🤿</div><div class="tag" id="t2"></div></div>
+  </div>
+</div>
+<div class="splash hidden" id="splash"><div class="panel" id="splashBody"></div></div>
+</template>
+
+<template id="tpl-player">
+<div class="player">
+  <header>
+    <div class="who" id="who">Player</div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <main>
+    <div class="status-msg" id="status"><span class="big">🌊</span><span class="dots">Connecting</span></div>
+    <div class="prompt-card panel hidden" id="card">
+      <div class="eyebrow" id="count">Prompt 1 of 7</div>
+      <h1 id="prompt"></h1>
+      <div class="hint">▼ rarer answers dive deeper ▼</div>
+    </div>
+  </main>
+
+  <div class="feedback" id="feedback"></div>
+
+  <form class="answer-bar" id="form" autocomplete="off">
+    <div class="timer" id="timer">
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="28" fill="rgba(2,12,24,0.9)" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>
+        <circle id="ring" cx="32" cy="32" r="28" fill="none" stroke="#22d3ee" stroke-width="5"
+                stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"/>
+      </svg>
+      <div class="num" id="secs">–</div>
+    </div>
+    <input id="input" maxlength="60" placeholder="Type your answer…" disabled
+           autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="dive-btn" id="dive" disabled>DIVE</button>
+  </form>
+</div>
+</template>
+
 <script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/db.js"></script>
 <script>
-  document.getElementById("title").textContent = KSS_CONFIG.title;
-  KSSUI.bubbles(12);
+(async function () {
+  window.KSSViews = {};
+  const ROLES = {
+    host:      { tpl: "tpl-host",      label: "Host",      view: "host",
+                 scripts: ["js/questions.js", "js/match.js", "js/peerhub.js", "js/views/host.js"] },
+    projector: { tpl: "tpl-projector", label: "Projector", view: "projector", scripts: ["js/views/projector.js"] },
+    player1:   { tpl: "tpl-player",    label: "Player 1",  view: "player", arg: "p1", scripts: ["js/views/player.js"] },
+    player2:   { tpl: "tpl-player",    label: "Player 2",  view: "player", arg: "p2", scripts: ["js/views/player.js"] },
+  };
+  const params = new URLSearchParams(location.search);
+  const extra = params.has("local") ? "&local" : "";
+  const role = ROLES[params.get("role")];
+  const title = KSS_CONFIG.title;
+
+  if (!role) {
+    document.getElementById("title").textContent = title;
+    document.querySelectorAll("[data-role]").forEach((a) => (a.href = "?role=" + a.dataset.role + extra));
+    document.getElementById("picker").classList.remove("hidden");
+    KSSUI.bubbles(12);
+    return;
+  }
+
+  document.title = title + " — " + role.label;
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  app.appendChild(document.getElementById(role.tpl).content.cloneNode(true));
+  for (const s of role.scripts) await kssLoadScript(s);
+  KSSViews[role.view](role.arg);
+})();
 </script>
 </body>
 </html>
