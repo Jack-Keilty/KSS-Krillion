@@ -87,17 +87,17 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
   <img class="frame" src="assets/frame.png" alt="">
   <div class="plate-on" aria-hidden="true"></div>
   <h1 class="sr-only" id="title"></h1>
+  <!-- the prompt, once, across the top -->
+  <div class="qhead" id="qhead"><span class="qnum" id="qnum"></span><p class="qtext" id="prompt"></p></div>
   <section class="pp p1" aria-label="Player 1">
     <div class="pp-top"><div class="pp-name" id="name1"></div><div class="pips" id="pips1"></div></div>
     <div class="pp-form">
-      <p class="pp-prompt" id="prompt1"></p>
       <div class="pp-row"><div class="pp-time" id="time1"></div><div class="pp-box" id="box1"></div><div class="pp-btn" id="btn1">Dive</div></div>
     </div>
   </section>
   <section class="pp p2" aria-label="Player 2">
     <div class="pp-top"><div class="pp-name" id="name2"></div><div class="pips" id="pips2"></div></div>
     <div class="pp-form">
-      <p class="pp-prompt" id="prompt2"></p>
       <div class="pp-row"><div class="pp-time" id="time2"></div><div class="pp-box" id="box2"></div><div class="pp-btn" id="btn2">Dive</div></div>
     </div>
   </section>

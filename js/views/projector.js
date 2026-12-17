@@ -113,6 +113,16 @@ window.KSSViews.projector = async function () {
       newKey[p] = visible[p] ? `${g.index}:${r.tier}:${r.points}` : null;
     }
 
+    // the prompt, once across the top
+    const promptText = active ? g.prompt : g.phase === "final" ? "Dive over!" : "Waiting for the host to start…";
+    const qEl = $("prompt");
+    if (qEl.textContent !== promptText) {
+      qEl.textContent = promptText;
+      qEl.classList.toggle("long", promptText.length > 60);
+      const h = $("qhead"); h.classList.remove("qhead-in"); void h.offsetWidth; h.classList.add("qhead-in");
+    }
+    setHtml("qnum", active ? `PROMPT ${g.index + 1}/${total}` : "");
+
     PLAYERS.forEach((p, k) => {
       const n = k + 1, r = active ? res(p, g.index) : null;
       setHtml("name" + n, esc(nm(p)));
@@ -126,11 +136,6 @@ window.KSSViews.projector = async function () {
       }
       setHtml("pips" + n, pips);
 
-      // prompt
-      const promptText = active ? g.prompt
-        : g.phase === "final" ? `Dive over. Reached ${fmt(depth[p])} with ${KSSUI.total(S.res && S.res[p], total)} points.`
-        : "Waiting for the host to start…";
-      setHtml("prompt" + n, esc(promptText));
 
       // answer box: live typing, then the locked-in answer
       let box = "";
