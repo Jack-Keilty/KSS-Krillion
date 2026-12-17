@@ -19,7 +19,7 @@ window.KSS_QUESTIONS = [
     // MacPherson, Rose, Watson): for those the player is asked for a first name.
     answers: [
       { answer: "Nermine Abed",              tier: "plankton", also: ["Abed"] },  // French
-      { answer: "Gareth Alexander",          tier: "deep_cut", also: ["Alexander"] },  // Hospitality
+      { answer: "Gareth Alexander",          tier: "schoolar", also: ["Alexander"] },  // Hospitality
       { answer: "Lauren Anderson",           tier: "deep_cut", also: ["Anderson"] },  // LPS
       { answer: "Denis Aseltine",            tier: "deep_cut", also: ["Aseltine"] },  // ACW
       { answer: "Mackenzie Ash",             tier: "plankton", also: ["Ash"] },  // French, History, Math
