@@ -112,6 +112,7 @@ window.KSSViews.audience = async function () {
     const t = ans ? KSSUI.tier(ans.tier) : null;
     me.answers[i] = { raw: raw || "", answer: ans ? ans.answer : null, tier: ans ? ans.tier : null, points: t ? t.points : 0 };
     save(); report(true);
+    if (document.activeElement === $("input")) $("input").blur();   // close the phone keyboard to show the dive
     const r = me.answers[i];
     lane.setTarget(total() * cfg.metersPerPoint, false);
     lane.showResult(r);

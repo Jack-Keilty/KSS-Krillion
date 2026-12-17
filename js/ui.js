@@ -26,9 +26,27 @@ window.KSSUI = {
   fitStage(el, w, h) {
     el.style.width = w + "px";
     el.style.height = h + "px";
-    const fit = () => { el.style.transform = `translate(-50%, -50%) scale(${Math.min(innerWidth / w, innerHeight / h)})`; };
+    // On phones the on-screen keyboard sits over the page: a resize that only takes height
+    // away while someone is typing is the keyboard, so keep the size the page had before it.
+    let lastW = 0, lastH = 0;
+    const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"); };
+    const fit = () => {
+      const W = innerWidth, H = innerHeight;
+      const box = el.parentElement;
+      if (lastH && W === lastW && H < lastH && typing()) { box.style.height = lastH + "px"; return; }   // hold still under the keyboard
+      box.style.height = "";
+      lastW = W; lastH = H;
+      el.style.transform = `translate(-50%, -50%) scale(${Math.min(W / w, H / h)})`;
+      if (scrollX || scrollY) scrollTo(0, 0);
+    };
     fit();
     addEventListener("resize", fit);
+    addEventListener("orientationchange", () => { lastH = 0; setTimeout(fit, 250); });
+    document.addEventListener("focusout", () => setTimeout(() => { if (!typing()) fit(); }, 300));
+    // keyboard open: mark the page so a layout can move things above it
+    const kb = (on) => document.documentElement.classList.toggle("kb", on && matchMedia("(pointer: coarse)").matches);
+    document.addEventListener("focusin", () => kb(typing()));
+    document.addEventListener("focusout", () => setTimeout(() => kb(typing()), 50));
   },
   // one progress square: null = not answered yet (outlined in the player's colour),
   // otherwise filled with the answer's tier colour (grey for no points)
