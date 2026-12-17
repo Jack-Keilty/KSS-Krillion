@@ -35,11 +35,11 @@ window.KSS_CONFIG = {
 
 // Rarity tiers. Answers in questions.js use the key on the left.
 window.KSS_TIERS = {
-  shallows:  { name: "Plankton",      points: 10,  color: "#93a2c1" },
-  reef:      { name: "Too Clever",          points: 15,  color: "#e4a266" },
-  openwater: { name: "Schoolar",    points: 30,  color: "#7be0fb" },
-  twilight:  { name: "Rare", points: 60,  color: "#ec5f59" },
-  midnight:  { name: "Deep Cut", points: 85,  color: "#987cf7" },
-  abyss:     { name: "One in a Krillion",     points: 100, color: "#f8d377" },
+  plankton:           { name: "Plankton",      points: 10,  color: "#93a2c1" },
+  too_clever:         { name: "Too Clever",          points: 15,  color: "#e4a266" },
+  schoolar:           { name: "Schoolar",    points: 30,  color: "#7be0fb" },
+  rare:               { name: "Rare", points: 60,  color: "#ec5f59" },
+  deep_cut:           { name: "Deep Cut", points: 85,  color: "#987cf7" },
+  one_in_a_krillion:  { name: "One in a Krillion",     points: 100, color: "#f8d377" },
 };
-window.KSS_TIER_ORDER = ["shallows", "reef", "openwater", "twilight", "midnight", "abyss"];
+window.KSS_TIER_ORDER = ["plankton", "too_clever", "schoolar", "rare", "deep_cut", "one_in_a_krillion"];

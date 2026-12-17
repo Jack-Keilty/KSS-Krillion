@@ -72,14 +72,14 @@ Open `js/questions.js`. Each prompt looks like this:
 {
   prompt: "Name one of Santa's reindeer",
   answers: [
-    { answer: "Rudolph", tier: "shallows" },
-    { answer: "Donner",  tier: "midnight", also: ["Donder", "Dunder"] },
+    { answer: "Rudolph", tier: "plankton" },
+    { answer: "Donner",  tier: "deep_cut", also: ["Donder", "Dunder"] },
   ],
 },
 ```
 
-`tier` is one of the keys on the left of `KSS_TIERS` in `js/config.js`: `shallows` 10 · `reef` 15 ·
-`openwater` 30 · `twilight` 60 · `midnight` 85 · `abyss` 100. The keys are internal labels only. To rename
+`tier` is one of the keys on the left of `KSS_TIERS` in `js/config.js`: `plankton` 10 · `too_clever` 15 ·
+`schoolar` 30 · `rare` 60 · `deep_cut` 85 · `one_in_a_krillion` 100. The keys are internal labels only. To rename
 a tier or change its colour, edit just its `name` and `color` there and everything on screen follows.
 If you rename a key, change it in `KSS_TIER_ORDER` and in `questions.js` too. The host page shows a red
 box listing any answer whose tier key doesn't exist.
