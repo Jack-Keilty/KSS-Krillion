@@ -22,6 +22,14 @@ window.KSSUI = {
     }
     document.body.prepend(box);
   },
+  // scale a fixed-size pixel-art stage to fit the window (letterboxed, centred)
+  fitStage(el, w, h) {
+    el.style.width = w + "px";
+    el.style.height = h + "px";
+    const fit = () => { el.style.transform = `translate(-50%, -50%) scale(${Math.min(innerWidth / w, innerHeight / h)})`; };
+    fit();
+    addEventListener("resize", fit);
+  },
   // seconds left in the current prompt
   secondsLeft(game, db) {
     if (!game || game.phase !== "prompt") return 0;

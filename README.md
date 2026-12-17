@@ -27,9 +27,9 @@ answers are checked there.
 
 1. Open the host page, type both names and click **Save names**. The green dots show the Chromebooks are connected.
 2. Click **Start prompt 1**. Both players get 40 seconds.
-3. A player types an answer and presses **DIVE** or Enter:
+3. A player types an answer and presses **Dive** or Enter:
    - On the list: locked in.
-   - Close spelling ("rudolf"): the box shows **"rudolf" → "Rudolph"**. DIVE or Enter again confirms, or they can edit it.
+   - Close spelling ("rudolf"): the box shows **"rudolf" → "Rudolph"**. Dive or Enter again confirms, or they can edit it.
    - Not on the list: "No match — try again" (they can keep trying until time runs out).
    - Locked in: "🔒 Locked in! Waiting for [other player]".
 4. The prompt ends the moment both players have locked in, or when the timer runs out. No answer = 0.
@@ -50,16 +50,17 @@ and `?role=player1&room=practice1`). That uses a separate room, so a practice ga
 
 **Live vs reveal:** the checkbox at the top decides whether the projector shows what players are
 typing and their answers as they lock in, or hides both until time's up. When an answer is shown,
-that player's diver sinks straight away with a score pop, a bubble trail and the depth counting up.
-The rarer half of the tiers get a big banner and a flash, and the rarest tier adds sparkles. The
-Chromebook only gets a splash of bubbles, never the score.
+that player's krill sinks straight away: its tier card pops up, the Dive button presses, a bubble trail
+follows it down and the depth tag counts up. The rarer half of the tiers get a big banner and a flash,
+and the rarest tier adds sparkles. The Chromebook's krill does the same little dive every time, so it
+never gives away the score.
 
-**The projector's camera:** while the divers are less than 100 m apart they share one view, centred
-between them and zoomed to fit both, with one scale in the middle. Once they're 100 m or more apart the
-view splits: each diver stays fixed in the middle of its own lane (30 m of ocean shown) while the water,
-scale, fish and trench walls scroll past, and a depth map at the top shows where both are overall. The
-two lanes' water colours blend into each other across the middle. These numbers are at the top of the
-camera section in `js/views/projector.js` (`LANE_VIEW_M`, `SHARE_UNDER`).
+**The look:** every screen uses the pixel-art concept. The projector is a fixed 1280×960 stage that
+scales to fit the screen: each player's lane scrolls its ocean and depth scale as their krill sinks
+(0.4 px per metre, so the art covers 0–7,000 m), and the depth map in the middle shows both krill on
+grabber arms. The Chromebooks use a 1280×720 version of the same style. The artwork is in `assets/`
+(scaled up 4× with crisp pixels), and the font is VT323 by Peter Hull (SIL Open Font License) in
+`css/fonts/`.
 
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
@@ -87,7 +88,8 @@ Capitals, punctuation, accents, "the/a/an" and titles (Mr/Mrs/Ms/Dr/Coach) are i
 For staff, "Ms. Anderson" automatically also accepts "Anderson" and "Mrs Anderson".
 
 Timer length, number of prompts, the title and tier names/colours are in `js/config.js`.
-The school colour is `--accent` at the top of `css/style.css`.
+The player colours (`--p1`, `--p2`) and the rest of the palette are at the top of `css/style.css`.
+The "K.S.S. KRILLION" plate is part of `assets/frame.png`.
 
 ## How the devices connect (PeerJS, no accounts)
 

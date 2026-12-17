@@ -75,66 +75,83 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
 </template>
 
 <template id="tpl-projector">
-<div class="screen">
-  <div class="topbar">
-    <div class="logo" id="logo"></div>
-    <div class="eyebrow" id="count"></div>
-    <div class="big-timer" id="timer"></div>
-  </div>
-  <div class="prompt-card panel" id="card">
-    <h1 id="prompt"></h1>
-  </div>
-  <div class="cards">
-    <div>
-      <div class="lane-head"><span class="name" id="name1"></span><span class="depth" id="depth1"></span></div>
-      <div class="ans-card panel" id="ans1"></div>
+<!-- A fixed 1280×960 pixel-art stage (laid out like the concept art), scaled to fit the screen. -->
+<div class="px-fit"><div class="px-stage proj" id="stage">
+  <div class="lane l1">
+    <div class="scene">
+      <div class="scroll" id="scroll1"><img class="ocean-img" src="assets/ocean.png" alt=""></div>
+      <div class="krill" id="krill1"><img src="assets/krill-p1.png" alt=""></div>
     </div>
-    <div>
-      <div class="lane-head"><span class="name" id="name2"></span><span class="depth" id="depth2"></span></div>
-      <div class="ans-card panel" id="ans2"></div>
+    <div class="rail"><div class="rail-in" id="rail1"></div></div>
+    <div class="tierbox hidden" id="tier1"><div class="tier-name"></div><div class="tier-gain"></div></div>
+    <div class="fx" id="fx1"></div>
+  </div>
+  <div class="lane l2">
+    <div class="scene">
+      <div class="scroll" id="scroll2"><img class="ocean-img" src="assets/ocean.png" alt=""></div>
+      <div class="krill" id="krill2"><img src="assets/krill-p2.png" alt=""></div>
     </div>
+    <div class="rail"><div class="rail-in" id="rail2"></div></div>
+    <div class="tierbox hidden" id="tier2"><div class="tier-name"></div><div class="tier-gain"></div></div>
+    <div class="fx" id="fx2"></div>
   </div>
-  <div class="ocean" id="ocean">
-    <div class="ruler" id="ruler"></div>
-    <div class="diver p1" id="d1" style="left:25%"><div class="icon">🤿</div><div class="tag" id="t1"></div></div>
-    <div class="diver p2" id="d2" style="left:75%"><div class="icon">🤿</div><div class="tag" id="t2"></div></div>
-  </div>
-</div>
-<div class="splash hidden" id="splash"><div class="panel" id="splashBody"></div></div>
+  <img class="mini" src="assets/minimap.png" alt="Depth map">
+  <img class="frame" src="assets/frame.png" alt="">
+  <h1 class="sr-only" id="title"></h1>
+  <section class="pp p1" aria-label="Player 1">
+    <div class="pp-top"><div class="pp-name" id="name1"></div><div class="pips" id="pips1"></div></div>
+    <div class="pp-form">
+      <p class="pp-prompt" id="prompt1"></p>
+      <div class="pp-row"><div class="pp-time" id="time1"></div><div class="pp-box" id="box1"></div><div class="pp-btn" id="btn1">Dive</div></div>
+    </div>
+  </section>
+  <section class="pp p2" aria-label="Player 2">
+    <div class="pp-top"><div class="pp-name" id="name2"></div><div class="pips" id="pips2"></div></div>
+    <div class="pp-form">
+      <p class="pp-prompt" id="prompt2"></p>
+      <div class="pp-row"><div class="pp-time" id="time2"></div><div class="pp-box" id="box2"></div><div class="pp-btn" id="btn2">Dive</div></div>
+    </div>
+  </section>
+  <output class="dtag p1" id="dtag1"></output>
+  <output class="dtag p2" id="dtag2"></output>
+  <svg class="chains" width="1280" height="960" viewBox="0 0 1280 960" aria-hidden="true"><path id="chain1" fill="#ff5c86"/><path id="chain2" fill="#3fd0e6"/></svg>
+  <div class="arm p1" id="arm1"><img class="a" src="assets/arm-p1.png" alt=""><img class="c" src="assets/claw-p1.png" alt=""></div>
+  <div class="arm p2" id="arm2"><div class="flip"><img class="a" src="assets/arm-p2.png" alt=""><img class="c" src="assets/claw-p2.png" alt=""></div></div>
+  <div class="splash hidden" id="splash"><div class="px-panel" id="splashBody"></div></div>
+</div></div>
 </template>
 
 <template id="tpl-player">
-<div class="player">
+<!-- A fixed 1280×720 pixel-art stage, scaled to fit the Chromebook's screen. -->
+<div class="px-fit"><div class="px-stage player" id="stage">
   <header>
     <div class="who" id="who">Player</div>
     <div class="progress" id="progress"></div>
   </header>
 
-  <main>
+  <div class="pl-panel px-panel">
     <div class="status-msg" id="status"><span class="big">🌊</span><span class="dots">Connecting</span></div>
-    <div class="prompt-card panel hidden" id="card">
+    <div class="prompt-card hidden" id="card">
       <div class="eyebrow" id="count">Prompt 1 of 7</div>
       <h1 id="prompt"></h1>
-      <div class="hint">▼ rarer answers dive deeper ▼</div>
     </div>
-  </main>
+    <form class="answer-bar" id="form" autocomplete="off">
+      <div class="timer" id="timer"><div class="num" id="secs">–</div></div>
+      <input id="input" maxlength="60" placeholder="Type your answer…" disabled
+             autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="dive-btn" id="dive" disabled>Dive</button>
+    </form>
+  </div>
 
   <div class="feedback" id="feedback"></div>
+  <div class="hint">▼ rarer answers dive deeper ▼</div>
+  <div class="plate" role="img" aria-label="K.S.S. Krillion"></div>
 
-  <form class="answer-bar" id="form" autocomplete="off">
-    <div class="timer" id="timer">
-      <svg width="64" height="64" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="28" fill="rgba(2,12,24,0.9)" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>
-        <circle id="ring" cx="32" cy="32" r="28" fill="none" stroke="#22d3ee" stroke-width="5"
-                stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"/>
-      </svg>
-      <div class="num" id="secs">–</div>
-    </div>
-    <input id="input" maxlength="60" placeholder="Type your answer…" disabled
-           autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button class="dive-btn" id="dive" disabled>DIVE</button>
-  </form>
-</div>
+  <div class="pl-lane">
+    <img class="ocean-img" src="assets/ocean.png" alt="">
+    <div class="krill" id="krill"><img id="krillImg" src="assets/krill-p1.png" alt=""></div>
+  </div>
+</div></div>
 </template>
 
 <script>

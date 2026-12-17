@@ -2,8 +2,10 @@
 // Never loads questions.js: contestants never receive answers, tiers or scores.
 window.KSSViews.player = async function (P) {
   const cfg = KSS_CONFIG, { esc } = KSSUI;
-  KSSUI.bubbles(10);
   const $ = (id) => document.getElementById(id);
+  KSSUI.fitStage($("stage"), 1280, 720);
+  $("stage").classList.add(P);
+  $("krillImg").src = `assets/krill-${P}.png`;
   let db;
   try { db = await kssConnect(P); }
   catch (e) {
@@ -42,15 +44,17 @@ window.KSSViews.player = async function (P) {
     }, 5000);
   });
 
-  // splash when an answer locks in: card dips, bubbles burst from the DIVE button
+  // splash when an answer locks in: card dips, the krill dives, bubbles burst from the Dive button.
+  // The same every time, so it gives nothing away about the score.
   function splash() {
     $("card").classList.remove("dive"); void $("card").offsetWidth; $("card").classList.add("dive");
+    $("krill").classList.remove("dive"); void $("krill").offsetWidth; $("krill").classList.add("dive");
     const r = $("dive").getBoundingClientRect();
     for (let i = 0; i < 14; i++) {
       const b = document.createElement("span");
       b.className = "burst";
       const size = 6 + Math.random() * 12;
-      b.style.width = b.style.height = size + "px";
+      b.style.width = b.style.height = Math.round(size / 4) * 4 + "px";
       b.style.left = r.left + r.width / 2 + "px";
       b.style.top = r.top + r.height / 2 + "px";
       b.style.setProperty("--dx", (Math.random() - 0.5) * 220 + "px");
@@ -87,7 +91,7 @@ window.KSSViews.player = async function (P) {
     if (fb.status === "locked") splash();
     if (fb.status === "suggest") {
       showFb(`<span class="fb suggest"><span class="from">“${esc(lastSentText)}”</span> → <span class="to">“${esc(fb.text)}”</span>
-              <small>Press Enter or DIVE again to confirm · or edit</small></span>`);
+              <small>Press Enter or Dive again to confirm · or edit</small></span>`);
       $("input").value = fb.text;
       sendTyping();
       $("input").focus();
@@ -155,17 +159,14 @@ window.KSSViews.player = async function (P) {
     const can = canAnswer() && connState === "connected";
     $("input").disabled = !can;
     $("dive").disabled = !can || !!pending;
-    $("dive").textContent = pending ? "…" : "DIVE";
+    $("dive").textContent = pending ? "…" : "Dive";
     tick();
   }
 
   function tick() {
     const secs = KSSUI.secondsLeft(game, db);
     const active = game && game.phase === "prompt" && !locked();
-    $("secs").textContent = active ? secs : "–";
-    const frac = active ? Math.max(0, (game.endsAt - db.now()) / (cfg.secondsPerPrompt * 1000)) : 0;
-    $("ring").setAttribute("stroke-dashoffset", String(175.9 * (1 - Math.min(1, frac))));
-    $("ring").setAttribute("stroke", secs <= 10 ? "#fb7185" : "#22d3ee");
+    $("secs").textContent = active ? secs : "--";
     $("timer").classList.toggle("low", active && secs <= 10);
     if (game && game.phase === "prompt" && secs === 0 && !$("input").disabled) render();
   }

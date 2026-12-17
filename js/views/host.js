@@ -212,7 +212,7 @@ window.KSSViews.host = async function () {
         const r = res(p, i);
         hist += `<div class="muted" style="font-size:0.9rem">${i + 1}. ${r && r.tier ? `${esc(r.answer)} — ${esc(KSSUI.tier(r.tier).name)} +${r.points}` : "no points"}</div>`;
       }
-      return `<div class="card panel">
+      return `<div class="card panel pcard ${p}">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">${name}</h2>
           <div style="font-weight:800">${total} pts · ${KSSUI.fmtDepth(total * cfg.metersPerPoint)}</div></div>
         ${body}${hist ? `<div style="margin-top:10px">${hist}</div>` : ""}</div>`;
