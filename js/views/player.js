@@ -42,6 +42,24 @@ window.KSSViews.player = async function (P) {
     }, 5000);
   });
 
+  // splash when an answer locks in: card dips, bubbles burst from the DIVE button
+  function splash() {
+    $("card").classList.remove("dive"); void $("card").offsetWidth; $("card").classList.add("dive");
+    const r = $("dive").getBoundingClientRect();
+    for (let i = 0; i < 14; i++) {
+      const b = document.createElement("span");
+      b.className = "burst";
+      const size = 6 + Math.random() * 12;
+      b.style.width = b.style.height = size + "px";
+      b.style.left = r.left + r.width / 2 + "px";
+      b.style.top = r.top + r.height / 2 + "px";
+      b.style.setProperty("--dx", (Math.random() - 0.5) * 220 + "px");
+      b.style.setProperty("--dy", -60 - Math.random() * 180 + "px");
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 1100);
+    }
+    setTimeout(() => { const f = $("feedback").querySelector(".fb.ok"); if (f) f.classList.add("pop"); }, 0);
+  }
   function showFb(html) { if ($("feedback").innerHTML !== html) $("feedback").innerHTML = html; }
 
   // live typing for the projector (throttled so the network isn't flooded)
@@ -66,6 +84,7 @@ window.KSSViews.player = async function (P) {
     seenFb = fb.id;
     if (pending && fb.id === pending) { pending = null; clearTimeout(pendingTimer); }
     else if (fb.status !== "locked" && fb.status !== "timeout" && fb.status !== "reopen") return; // stale reply
+    if (fb.status === "locked") splash();
     if (fb.status === "suggest") {
       showFb(`<span class="fb suggest"><span class="from">“${esc(lastSentText)}”</span> → <span class="to">“${esc(fb.text)}”</span>
               <small>Press Enter or DIVE again to confirm · or edit</small></span>`);

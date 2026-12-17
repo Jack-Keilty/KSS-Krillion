@@ -49,7 +49,10 @@ and the player's answers so far are kept. Reloading the page on the right Chrome
 and `?role=player1&room=practice1`). That uses a separate room, so a practice game never touches the real one.
 
 **Live vs reveal:** the checkbox at the top decides whether the projector shows what players are
-typing and their answers as they lock in, or hides both until time's up.
+typing and their answers as they lock in, or hides both until time's up. When an answer is shown,
+that player's diver sinks straight away with a score pop, a bubble trail and the depth counting up.
+Twilight Zone and deeper get a big banner and a flash, and The Abyss adds sparkles. The Chromebook
+only gets a splash of bubbles, never the score.
 
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
