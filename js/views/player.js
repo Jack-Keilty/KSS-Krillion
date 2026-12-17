@@ -99,6 +99,9 @@ window.KSSViews.player = async function (P) {
       sendTyping();
       $("input").focus();
       $("input").select();
+    } else if (fb.status === "ambiguous") {
+      showFb('<span class="fb bad">That fits more than one. Be more specific (add a first name)</span>');
+      $("input").select();
     } else if (fb.status === "nomatch") {
       showFb('<span class="fb bad">No match — try again</span>');
       $("input").select();

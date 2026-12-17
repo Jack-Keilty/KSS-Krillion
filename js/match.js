@@ -32,7 +32,8 @@ window.KSSMatch = (function () {
   const keysOf = (ans) => [ans.answer, ...(ans.also || [])].map(norm).filter(Boolean);
   const allowedTypos = (len) => (len <= 3 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3);
 
-  // -> {status:"empty"} | {status:"match", answer} | {status:"suggest", answer} | {status:"nomatch"}
+  // -> {status:"empty"} | {status:"match", answer} | {status:"suggest", answer}
+  //    | {status:"ambiguous"} (fits several answers, e.g. a last name two staff share) | {status:"nomatch"}
   function find(input, answers) {
     const n = norm(input);
     if (!n) return { status: "empty" };
@@ -40,7 +41,7 @@ window.KSSMatch = (function () {
     for (const ans of answers) if (keysOf(ans).includes(n)) return { status: "match", answer: ans };
 
     // partial name: "smith" -> "John Smith", or "mr john smith jr" -> "John Smith".
-    // If the words fit several answers ("skating"), it's ambiguous: no guess.
+    // If the words fit several answers ("skating", a shared last name), ask for more: no guess.
     const it = n.split(" ").filter((t) => t.length >= 3);
     if (it.length) {
       const hits = answers.filter((ans) =>
@@ -50,7 +51,7 @@ window.KSSMatch = (function () {
         })
       );
       if (hits.length === 1) return { status: "suggest", answer: hits[0] };
-      if (hits.length > 1) return { status: "nomatch" };
+      if (hits.length > 1) return { status: "ambiguous" };
     }
 
     // close spelling
