@@ -51,4 +51,41 @@ window.KSSUI = {
   fmtDepth(m) {
     return (m > 0 ? "-" : "") + Math.round(m).toLocaleString() + "m";
   },
+
+  // The intro the host plays from the lobby: title, the matchup, the rules and the tiers, then
+  // "get ready". About 8.5 seconds, then it fades out to show the game screen underneath.
+  // o = { eyebrow, title, p1, p2, total, secs, me: "p1" | "p2" | undefined }
+  INTRO_MS: 8600,
+  intro(o) {
+    this.introStop();
+    const esc = this.esc, cfg = window.KSS_CONFIG || {};
+    const order = window.KSS_TIER_ORDER || Object.keys(window.KSS_TIERS || {});
+    const tiers = order.map((k, i) => {
+      const t = this.tier(k);
+      return `<span class="in-tier" style="--tc:${t.color};--i:${i}"><b>${esc(t.name)}</b><small>+${t.points} · ${(t.points * (cfg.metersPerPoint || 10)).toLocaleString()}m</small></span>`;
+    }).join("");
+    const who = (p) => `<span class="in-name ${p}${o.me === p ? " me" : ""}">${esc(o[p])}${o.me === p ? "<small>that’s you!</small>" : ""}</span>`;
+    const el = document.createElement("div");
+    el.className = "intro";
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `
+      <div class="in-scene s1"><div class="in-eyebrow">${esc(o.eyebrow)}</div><div class="in-title">${esc(o.title)}</div></div>
+      <div class="in-scene s2"><div class="in-vs">${who("p1")}<span class="in-x">VS</span>${who("p2")}</div></div>
+      <div class="in-scene s3"><div class="in-rules">${o.total} prompts · ${o.secs} seconds each</div>
+        <div class="in-sub">The rarer your answer, the deeper you dive</div><div class="in-tiers">${tiers}</div></div>
+      <div class="in-scene s4"><div class="in-go">Get ready to dive!</div></div>`;
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement("i");
+      const s = 6 + Math.random() * 22;
+      b.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-delay:${(Math.random() * 6).toFixed(2)}s;animation-duration:${(4 + Math.random() * 4).toFixed(2)}s`;
+      el.appendChild(b);
+    }
+    document.body.appendChild(el);
+    this._intro = el;
+    this._introT = setTimeout(() => this.introStop(), this.INTRO_MS);
+  },
+  introStop() {
+    clearTimeout(this._introT);
+    if (this._intro) { this._intro.remove(); this._intro = null; }
+  },
 };

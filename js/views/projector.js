@@ -74,6 +74,8 @@ window.KSSViews.projector = async function () {
     lanes[p].celebrate(r);
   }
 
+  let playedIntro;   // undefined until the first render
+
   // ---------- render ----------
   function render() {
     const g = S.game || { phase: "lobby" };
@@ -84,8 +86,17 @@ window.KSSViews.projector = async function () {
     const active = g.phase === "prompt" || g.phase === "reveal";
     const pc = (p) => `<b class="${p}">${esc(nm(p))}</b>`;
 
+    // The intro: plays once when the host presses Play intro (a projector that opens later
+    // skips it), then the lobby shows the game screen instead of the title.
+    if (g.phase !== "lobby") KSSUI.introStop();
+    else if (g.intro && g.intro !== playedIntro) {
+      if (playedIntro !== undefined || db.now() - g.intro < 2000)
+        KSSUI.intro({ eyebrow: "KSS Winter Sendoff", title: cfg.title, p1: nm("p1"), p2: nm("p2"), total, secs: cfg.secondsPerPrompt });
+    }
+    playedIntro = g.intro || null;
+
     // splash for lobby / final
-    if (g.phase === "lobby") {
+    if (g.phase === "lobby" && !g.intro) {
       $("splash").classList.remove("hidden");
       setHtml("splashBody", `<div class="eyebrow">KSS Winter Sendoff</div><h1>${esc(cfg.title)}</h1>
         <div class="vs">${pc("p1")} <span>vs</span> ${pc("p2")}</div>
@@ -114,7 +125,8 @@ window.KSSViews.projector = async function () {
     }
 
     // the prompt, once across the top
-    const promptText = active ? g.prompt : g.phase === "final" ? "Dive over!" : "Waiting for the host to start…";
+    const promptText = active ? g.prompt : g.phase === "final" ? "Dive over!"
+      : g.intro ? "Get ready! The first prompt is coming up…" : "Waiting for the host to start…";
     const qEl = $("prompt");
     if (qEl.textContent !== promptText) {
       qEl.textContent = promptText;

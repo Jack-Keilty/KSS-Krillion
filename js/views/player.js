@@ -112,6 +112,7 @@ window.KSSViews.player = async function (P) {
     }
   }
 
+  let playedIntro = null;
   function render() {
     const name = names[P] || (P === "p1" ? "Player 1" : "Player 2");
     $("who").innerHTML = `${esc(name)}<small>${P === "p1" ? "Player 1" : "Player 2"}</small>`;
@@ -163,9 +164,19 @@ window.KSSViews.player = async function (P) {
     } else if (phase === "final") {
       $("status").innerHTML = '<span class="big">🏁</span>That’s the last prompt!<br>Look up at the big screen.';
       showFb("");
+    } else if (game && game.intro) {
+      $("status").innerHTML = `<span class="big">🤿</span>Get ready, ${esc(name)}!<br><span class="dots">The first prompt is coming up</span>`;
     } else {
       $("status").innerHTML = `<span class="big">🤿</span><span class="dots">Waiting for the host to start</span>`;
     }
+
+    // the intro, when the host plays it (skipped by a Chromebook that connects later)
+    const intro = game && phase === "lobby" ? game.intro || null : null;
+    if (phase !== "lobby") KSSUI.introStop();
+    else if (intro && intro !== playedIntro && connState === "connected" && db.now() - intro < 2000)
+      KSSUI.intro({ eyebrow: "KSS Winter Sendoff", title: cfg.title, p1: names.p1 || "Player 1", p2: names.p2 || "Player 2",
+        total, secs: cfg.secondsPerPrompt, me: P });
+    if (connState === "connected" || !intro) playedIntro = intro;
 
     if (connState === "kicked") showFb("");
     else if (phase === "prompt" && locked())

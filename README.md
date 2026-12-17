@@ -71,6 +71,11 @@ curved-glass shading, strongest at the edges) sits over the whole page: `.crt` a
 style. The artwork is in `assets/` (scaled up 4× with crisp pixels), and the font is VT323 by Peter
 Hull (SIL Open Font License) in `css/fonts/`.
 
+**Intro:** in the lobby, the host's **🎬 Play intro** button plays a short intro (title, the matchup,
+the rules and the tiers, then "Get ready to dive!") on the projector and both Chromebooks. Afterwards
+they stay on the game screen until you start prompt 1. A device that connects after the intro has
+started skips it, and **Replay intro** plays it again. **New game** brings the title screen back.
+
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
 

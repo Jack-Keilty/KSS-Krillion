@@ -171,12 +171,13 @@ window.KSSViews.host = async function () {
     if (sig === lastSig) { tick(); return; }
     lastSig = sig;
 
-    const labels = { lobby: "Lobby", prompt: `Prompt ${g.index + 1} of ${N} · live`, reveal: `Prompt ${g.index + 1} of ${N} · time's up`, final: "Final results" };
+    const labels = { lobby: g.intro ? "Lobby · intro played" : "Lobby", prompt: `Prompt ${g.index + 1} of ${N} · live`, reveal: `Prompt ${g.index + 1} of ${N} · time's up`, final: "Final results" };
     $("phaseLbl").textContent = labels[g.phase];
     $("promptLbl").textContent = g.phase === "lobby" ? "Waiting to start" : g.phase === "final" ? "Game over" : g.prompt;
 
     const B = [];
-    if (g.phase === "lobby") B.push(`<button class="act" data-a="start">▶ Start prompt 1</button>`);
+    if (g.phase === "lobby") B.push(`<button class="act alt" data-a="intro">🎬 ${g.intro ? "Replay intro" : "Play intro"}</button>`,
+                                    `<button class="act" data-a="start">▶ Start prompt 1</button>`);
     if (g.phase === "prompt") B.push(`<button class="act alt" data-a="end">⏹ End prompt now</button>`);
     if (g.phase === "reveal") B.push(g.index + 1 < N ? `<button class="act" data-a="next">▶ Start prompt ${g.index + 2}</button>`
                                                      : `<button class="act" data-a="next">🏁 Show final results</button>`);
@@ -232,6 +233,7 @@ window.KSSViews.host = async function () {
 
   $("buttons").onclick = (e) => {
     const a = e.target.dataset.a;
+    if (a === "intro" && S.game && S.game.phase === "lobby") db.set("game/intro", db.now());
     if (a === "start") startPrompt(0);
     if (a === "end") endPrompt();
     if (a === "next") next();

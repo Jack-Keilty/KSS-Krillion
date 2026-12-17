@@ -273,6 +273,22 @@ window.KSSLane = {
       }
       const diving = now < anim.t0 + anim.dur && anim.to > anim.from;
       if (last.diving !== diving) { last.diving = diving; pose.classList.toggle("diving", diving); }
+      swim(now, diving);
+    }
+
+    // Idle swimming: a smooth eased bob between two heights, a little side-to-side drift, and a
+    // small wandering tilt made of out-of-step waves, so it never looks like a loop.
+    const krillImg = q(".krill img");
+    const ph = Array.from({ length: 5 }, () => Math.random() * Math.PI * 2);
+    const sp = 0.85 + Math.random() * 0.3;   // each krill swims at a slightly different pace
+    let calm = 1;
+    function swim(now, diving) {
+      const t = (now / 1000) * sp;
+      calm += ((diving ? 0.35 : 1) - calm) * 0.06;   // settle down while diving, ease back after
+      const y = -3.5 * (1 - Math.cos(t * 2.6 + ph[0])) * calm;          // 0 → -7 px and back, eased at both ends
+      const x = (1.6 * Math.sin(t * 0.7 + ph[1]) + 0.8 * Math.sin(t * 1.9 + ph[2])) * calm;
+      const r = (2.6 * Math.sin(t * 1.1 + ph[3]) + 1.4 * Math.sin(t * 2.7 + ph[4]) + 0.6 * Math.sin(t * 5.3 + ph[0])) * calm;
+      krillImg.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg)`;
     }
 
     // ---------- tier card and effects ----------
