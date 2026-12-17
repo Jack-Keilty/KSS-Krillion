@@ -1,7 +1,7 @@
 // Host side of PeerJS. Runs inside host.html on your computer.
 // The Chromebooks connect here. Each one only receives what a contestant may see:
-// the game state, the player names, and its OWN answer feedback. Never answers,
-// tiers, scores or the other player's attempts.
+// the game state, the player names, its OWN answer feedback and its OWN results (so it can
+// show its own dive). Never the answer list, or the other player's answers or score.
 // The projector also connects here (from any device). It gets the audience view:
 // answers, tiers, scores and live typing, but no answer list, and it can't change anything.
 window.KSSHub = {
@@ -41,7 +41,8 @@ window.KSSHub = {
         t: "state",
         clock: Date.now(),
         data: { game: last.game || null, names: last.names || null, locks: last.locks || null,
-                fb: { [p]: (last.fb && last.fb[p]) || null } },
+                fb: { [p]: (last.fb && last.fb[p]) || null },
+                res: { [p]: (last.res && last.res[p]) || null } },   // their own results only
       });
     }
 

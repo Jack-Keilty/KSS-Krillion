@@ -8,24 +8,13 @@ window.KSSViews.projector = async function () {
   KSSUI.fitStage($("stage"), 1280, 960);
   $("title").textContent = cfg.title;
 
-  const PX_PER_M = 0.4;      // lane scroll: 0.4 px of artwork per metre (the ocean art covers 0–7,000 m)
-  const MAX_M = 7000;
   const PLAYERS = ["p1", "p2"];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString("en-US") + "m";
-  const rand = (a, b) => a + Math.random() * (b - a);
-
-  // depth scales: built once, then slid up and down with the lane
-  for (const n of [1, 2]) {
-    let ticks = "", labels = "";
-    for (let m = 0; m <= MAX_M; m += 100) {
-      const major = m % 500 === 0, y = m * PX_PER_M, w = major ? 20 : 8;
-      ticks += `M0 ${y}h${w}v4h-${w}z`;
-      if (major) labels += `<div class="rl" style="top:${y - 11}px">${m.toLocaleString("en-US")}</div>`;
-    }
-    const h = MAX_M * PX_PER_M + 4;
-    $("rail" + n).innerHTML = `<svg width="24" height="${h}" viewBox="0 0 24 ${h}" aria-hidden="true"><path d="${ticks}" fill="#9fb6cc"/></svg>${labels}`;
-  }
+  const lanes = {
+    p1: KSSLane.create($("lane1"), { side: "left", krill: "assets/krill-p1.png" }),
+    p2: KSSLane.create($("lane2"), { side: "right", krill: "assets/krill-p2.png" }),
+  };
 
   let db;
   try { db = await kssConnect("projector"); }
@@ -50,19 +39,6 @@ window.KSSViews.projector = async function () {
   const lastHtml = {};
   const setHtml = (id, html) => { if (lastHtml[id] !== html) { lastHtml[id] = html; $(id).innerHTML = html; } };
 
-  // ---------- dive animation ----------
-  const anim = { p1: { from: 0, to: 0, t0: 0, dur: 1 }, p2: { from: 0, to: 0, t0: 0, dur: 1 } };
-  function setTarget(p, to, instant) {
-    const now = performance.now(), from = instant ? to : curDepth(p, now);
-    const dur = instant ? 1 : Math.min(3200, 1200 + Math.abs(to - from) * 1.6);
-    anim[p] = { from, to, t0: now, dur };
-  }
-  function curDepth(p, now) {
-    const a = anim[p], t = Math.min(1, Math.max(0, (now - a.t0) / a.dur));
-    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // ease in-out
-    return a.from + (a.to - a.from) * e;
-  }
-
   // the dotted chain from each lane's krill to its grabber on the depth map
   function chain(arm, right) {
     const y = 136 + arm, pts = [[372, 500], [444, 500], [584, y]];
@@ -81,91 +57,21 @@ window.KSSViews.projector = async function () {
   const setIf = (key, el, prop, val) => { if (last[key] !== val) { last[key] = val; prop === "text" ? (el.textContent = val) : (el.style[prop] = val); } };
   function frame(now) {
     PLAYERS.forEach((p, k) => {
-      const n = k + 1, d = curDepth(p, now), dc = clamp(d, 0, MAX_M);
-      const y = Math.round(-dc * PX_PER_M);
-      setIf("s" + n, $("scroll" + n), "transform", `translateY(${y}px)`);
-      setIf("r" + n, $("rail" + n), "transform", `translateY(${y}px)`);
-      setIf("t" + n, $("dtag" + n), "text", fmt(d));
-      const arm = Math.round(dc * 0.022) * 4;
+      const n = k + 1, L = lanes[p];
+      L.frame(now);
+      // the depth map's grabber arms cover 0–7,000 m
+      const arm = Math.round(clamp(L.depth(now), 0, 7000) * 0.022) * 4;
       setIf("a" + n, $("arm" + n), "transform", `translateY(${arm}px)`);
       if (last["c" + n] !== arm) { last["c" + n] = arm; $("chain" + n).setAttribute("d", chain(arm, n === 2)); }
-      const a = anim[p], diving = now < a.t0 + a.dur && a.to > a.from;
-      if (last["dv" + n] !== diving) { last["dv" + n] = diving; $("krill" + n).classList.toggle("diving", diving); }
     });
   }
   (function loop(now) { frame(now); requestAnimationFrame(loop); })(performance.now());
 
-  // ---------- effects ----------
-  // where each krill sits inside its lane (lane 2's scene is mirrored)
-  const krillAt = { p1: [264, 272], p2: [176, 272] };
-  function bubbleTrail(p) {
-    const n = p === "p1" ? 1 : 2, fx = $("fx" + n), [kx, ky] = krillAt[p];
-    let ticks = 0;
-    const iv = setInterval(() => {
-      for (let i = 0; i < 3; i++) {
-        const b = document.createElement("span");
-        b.className = "fx-bub";
-        const size = [8, 12, 16][Math.floor(Math.random() * 3)];
-        b.style.width = b.style.height = size + "px";
-        b.style.left = Math.round((kx + rand(-50, 40)) / 4) * 4 + "px";
-        b.style.top = Math.round((ky + rand(-10, 30)) / 4) * 4 + "px";
-        b.style.setProperty("--dx", Math.round(rand(-24, 24) / 4) * 4 + "px");
-        b.style.animationDuration = rand(1.2, 2) + "s";
-        fx.appendChild(b);
-        setTimeout(() => b.remove(), 2100);
-      }
-      if (++ticks > Math.max(12, anim[p].dur / 130)) clearInterval(iv);
-    }, 130);
-  }
-
   function celebrate(p, r) {
     const n = p === "p1" ? 1 : 2;
-    const t = r && r.tier ? KSSUI.tier(r.tier) : null;
-    const color = t ? t.color : "#94a3b8";   // grey for no match / no answer
-    const pts = r ? r.points || 0 : 0;
-    const tb = $("tier" + n);
-    tb.classList.remove("pop"); void tb.offsetWidth; tb.classList.add("pop");
     const btn = $("btn" + n);
     btn.classList.remove("press"); void btn.offsetWidth; btn.classList.add("press");
-    if (!pts) return;
-    bubbleTrail(p);
-
-    // big banner + flash for the rarer half of the tiers; extra sparkle for the rarest
-    const rank = KSS_TIER_ORDER.indexOf(r.tier);
-    const top = r.tier === KSS_TIER_ORDER[KSS_TIER_ORDER.length - 1];
-    const fx = $("fx" + n), [kx, ky] = krillAt[p];
-    if (rank >= Math.floor(KSS_TIER_ORDER.length / 2)) {
-      const banner = document.createElement("div");
-      banner.className = "fx-banner" + (top ? " top" : "");
-      banner.style.left = kx + "px";
-      banner.style.color = color;
-      banner.textContent = t.name.toUpperCase() + "!";
-      // shrink long tier names so the banner stays inside the lane
-      banner.style.fontSize = Math.min(top ? 76 : 64, Math.floor(700 / (t.name.length + 1))) + "px";
-      fx.appendChild(banner);
-      setTimeout(() => banner.remove(), 2600);
-
-      const flash = document.createElement("div");
-      flash.className = "fx-flash";
-      flash.style.background = `radial-gradient(circle at ${kx}px ${ky}px, ${color}, transparent 70%)`;
-      fx.appendChild(flash);
-      setTimeout(() => flash.remove(), 1400);
-    }
-    if (top) {
-      const k = $("krill" + n);
-      k.classList.remove("shake"); void k.offsetWidth; k.classList.add("shake");
-      for (let i = 0; i < 20; i++) {   // sparkles
-        const sp = document.createElement("span");
-        sp.className = "fx-spark";
-        sp.style.left = kx + "px";
-        sp.style.top = ky + "px";
-        sp.style.setProperty("--dx", Math.round(rand(-180, 180) / 4) * 4 + "px");
-        sp.style.setProperty("--dy", Math.round(rand(-200, 160) / 4) * 4 + "px");
-        sp.style.background = color;
-        fx.appendChild(sp);
-        setTimeout(() => sp.remove(), 1300);
-      }
-    }
+    lanes[p].celebrate(r);
   }
 
   // ---------- render ----------
@@ -216,10 +122,7 @@ window.KSSViews.projector = async function () {
       for (let i = 0; i < total; i++) {
         const ri = res(p, i);
         const shown = i < upto || (active && i === g.index && visible[p]);
-        if (shown) {
-          const c = ri && ri.tier ? KSSUI.tier(ri.tier).color : "#5b6b85";
-          pips += `<i style="background:${c};border-color:${c}"></i>`;
-        } else pips += `<i class="${active && i === g.index ? "now" : ""}"></i>`;
+        pips += KSSUI.pip(shown ? ri || {} : null, active && i === g.index);
       }
       setHtml("pips" + n, pips);
 
@@ -247,20 +150,12 @@ window.KSSViews.projector = async function () {
       $("btn" + n).classList.toggle("down", !!r || g.phase === "final");
 
       // tier card above the krill
-      const tb = $("tier" + n);
-      tb.classList.toggle("hidden", !visible[p]);
-      if (visible[p]) {
-        const t = r.tier ? KSSUI.tier(r.tier) : null;
-        const html = t
-          ? `<div class="tier-name" style="background:${t.color}">${esc(t.name)}</div>
-             <div class="tier-gain">+${r.points} points, ${(r.points * cfg.metersPerPoint).toLocaleString("en-US")}m deeper</div>`
-          : `<div class="tier-name" style="background:#94a3b8">${r.raw ? "No match" : "No answer"}</div><div class="tier-gain">+0 points</div>`;
-        setHtml("tier" + n, html);
-      }
+      lanes[p].showResult(visible[p] ? r : null);
 
       // jump straight there on page load / new game; otherwise dive smoothly
-      if (firstRender || depth[p] < anim[p].to) setTarget(p, depth[p], true);
-      else if (depth[p] !== anim[p].to) setTarget(p, depth[p], false);
+      const L = lanes[p];
+      if (firstRender || depth[p] < L.target) L.setTarget(depth[p], true);
+      else if (depth[p] !== L.target) L.setTarget(depth[p], false);
     });
 
     PLAYERS.forEach((p) => {

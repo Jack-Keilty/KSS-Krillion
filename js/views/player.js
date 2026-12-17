@@ -1,11 +1,13 @@
 // Player view: what a contestant sees on their Chromebook.
-// Never loads questions.js: contestants never receive answers, tiers or scores.
+// Never loads questions.js: contestants never receive the answer list. They do see their OWN
+// results (tier, points, depth) once the audience does, never the other player's.
 window.KSSViews.player = async function (P) {
   const cfg = KSS_CONFIG, { esc } = KSSUI;
   const $ = (id) => document.getElementById(id);
   KSSUI.fitStage($("stage"), 1280, 720);
   $("stage").classList.add(P);
-  $("krillImg").src = `assets/krill-${P}.png`;
+  const lane = KSSLane.create($("lane"), { side: P === "p1" ? "left" : "right", krill: `assets/krill-${P}.png` });
+  (function loop(now) { lane.frame(now); requestAnimationFrame(loop); })(performance.now());
   let db;
   try { db = await kssConnect(P); }
   catch (e) {
@@ -14,7 +16,10 @@ window.KSSViews.player = async function (P) {
   }
   let connState = db.onStatus ? "connecting" : "connected";
 
-  let game = null, names = {}, fb = null, locks = {};
+  let game = null, names = {}, fb = null, locks = {}, myRes = null;
+  // For a moment after (re)connecting, jump straight to the current depth instead of replaying
+  // a dive the player already saw (the game state and results can arrive a beat apart).
+  let settleUntil = performance.now() + 1500, shownKey = null;
   const OPP = P === "p1" ? "p2" : "p1";
   const oppName = () => names[OPP] || (OPP === "p1" ? "Player 1" : "Player 2");
   const oppLocked = () => game && locks && locks[OPP] === game.index;
@@ -44,11 +49,9 @@ window.KSSViews.player = async function (P) {
     }, 5000);
   });
 
-  // splash when an answer locks in: card dips, the krill dives, bubbles burst from the Dive button.
-  // The same every time, so it gives nothing away about the score.
+  // splash when an answer locks in: card dips, bubbles burst from the Dive button
   function splash() {
     $("card").classList.remove("dive"); void $("card").offsetWidth; $("card").classList.add("dive");
-    $("krill").classList.remove("dive"); void $("krill").offsetWidth; $("krill").classList.add("dive");
     const r = $("dive").getBoundingClientRect();
     for (let i = 0; i < 14; i++) {
       const b = document.createElement("span");
@@ -123,14 +126,28 @@ window.KSSViews.player = async function (P) {
       lastIndex = game.index; lastPhase = phase;
     }
 
-    // progress pips
+    // My results, shown when the audience sees them: as each answer locks in (live answers on)
+    // or at time's up (off). Progress squares fill with the tier colour; the krill dives.
     const total = (game && game.total) || cfg.promptsPerGame;
+    const active = phase === "prompt" || phase === "reveal";
+    const res = (i) => myRes && myRes["q" + i];
+    const upto = phase === "final" ? total : active ? game.index : 0;
+    const cur = active ? res(game.index) : null;
+    const visible = !!(cur && (phase === "reveal" || game.live));
     let pips = "";
     for (let i = 0; i < total; i++) {
-      const cls = !game || phase === "lobby" ? "" : phase === "final" || i < game.index ? "done" : i === game.index ? "now" : "";
-      pips += `<i class="${cls}"></i>`;
+      const shown = i < upto || (active && i === game.index && visible);
+      pips += KSSUI.pip(shown ? res(i) || {} : null, active && i === game.index);
     }
-    $("progress").innerHTML = pips;
+    if ($("progress").innerHTML !== pips) $("progress").innerHTML = pips;
+    const depth = (KSSUI.total(myRes, upto) + (visible ? cur.points || 0 : 0)) * cfg.metersPerPoint;
+    const settling = performance.now() < settleUntil;
+    if (settling || depth < lane.target) lane.setTarget(depth, true);
+    else if (depth !== lane.target) lane.setTarget(depth, false);
+    lane.showResult(visible ? cur : null);
+    const key = visible ? `${game.index}:${cur.tier}:${cur.points}` : null;
+    if (key && key !== shownKey && !settling) lane.celebrate(cur);
+    shownKey = key;
 
     const showCard = connState === "connected" && (phase === "prompt" || phase === "reveal");
     $("card").classList.toggle("hidden", !showCard);
@@ -172,11 +189,12 @@ window.KSSViews.player = async function (P) {
   }
   setInterval(tick, 250);
 
-  if (db.onStatus) db.onStatus((s) => { connState = s; render(); });
+  if (db.onStatus) db.onStatus((s) => { if (s === "connected" && connState !== "connected") settleUntil = performance.now() + 1500; connState = s; render(); });
   db.on("game", (g) => { game = g; render(); });
   db.on("names", (n) => { names = n || {}; render(); });
   db.on("locks", (l) => { locks = l || {}; render(); });
   db.on("fb/" + P, (f) => { fb = f; onFeedback(); render(); });
+  db.on("res/" + P, (r) => { myRes = r || null; render(); });
 
   // heartbeat so the host can see we're connected
   const beat = () => db.set("presence/" + P, db.now());

@@ -34,9 +34,10 @@ window.KSS_CONFIG = {
 };
 
 // Rarity tiers. Answers in questions.js use the key on the left.
+// line: false = no tier line on screen for this tier (the krill still dives its points).
 window.KSS_TIERS = {
   plankton:           { name: "Plankton",      points: 10,  color: "#93a2c1" },
-  too_clever:         { name: "Too Clever",          points: 15,  color: "#e4a266" },
+  too_clever:         { name: "Too Clever",          points: 15,  color: "#e4a266", line: false },
   schoolar:           { name: "Schoolar",    points: 30,  color: "#7be0fb" },
   rare:               { name: "Rare", points: 60,  color: "#ec5f59" },
   deep_cut:           { name: "Deep Cut", points: 85,  color: "#987cf7" },

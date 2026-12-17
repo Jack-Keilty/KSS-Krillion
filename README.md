@@ -2,7 +2,9 @@
 
 A 1v1 "rarest answer wins" game for the KSS Winter Sendoff. Two contestants answer the
 same 7 prompts on school Chromebooks. The projector shows their answers, rarity tiers and
-dive depth live. The contestants only see the prompt, their timer and "locked in".
+dive depth live. Each contestant's Chromebook shows the prompt, their timer and their own dive
+(tier, depth and progress squares), but never the other player's answer or score, and never the
+answer list.
 
 ## The pages
 
@@ -52,15 +54,19 @@ and `?role=player1&room=practice1`). That uses a separate room, so a practice ga
 typing and their answers as they lock in, or hides both until time's up. When an answer is shown,
 that player's krill sinks straight away: its tier card pops up, the Dive button presses, a bubble trail
 follows it down and the depth tag counts up. The rarer half of the tiers get a big banner and a flash,
-and the rarest tier adds sparkles. The Chromebook's krill does the same little dive every time, so it
-never gives away the score.
+and the rarest tier adds sparkles. Dashed **tier lines** mark the border of every tier the dive passes
+(Plankton, Schoolar, Rare, …) and flash blue as the krill goes through them; set `line: false` on a tier
+in `js/config.js` to leave it out (Too Clever is). Each Chromebook shows the same dive for its own
+player, at the same moment the audience sees it.
 
 **The look:** every screen uses the pixel-art concept. The projector is a fixed 1280×960 stage that
-scales to fit the screen: each player's lane scrolls its ocean and depth scale as their krill sinks
-(0.4 px per metre, so the art covers 0–7,000 m), and the depth map in the middle shows both krill on
-grabber arms. The Chromebooks use a 1280×720 version of the same style. The artwork is in `assets/`
-(scaled up 4× with crisp pixels), and the font is VT323 by Peter Hull (SIL Open Font License) in
-`css/fonts/`.
+scales to fit the screen: each player's lane scrolls its ocean and depth gauge as their krill sinks
+(2 px per metre, `PX_PER_M` in `js/lane.js`), and the depth map in the middle shows both krill on
+grabber arms. The lane ocean is built from `assets/ocean.png` when the page loads, stretched deeper
+with its specks and sea creatures scattered back in. Behind everything is a soft deep-sea backdrop
+with a vignette, and the frame is see-through. The Chromebooks use a 1280×720 version of the same
+style. The artwork is in `assets/` (scaled up 4× with crisp pixels), and the font is VT323 by Peter
+Hull (SIL Open Font License) in `css/fonts/`.
 
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.

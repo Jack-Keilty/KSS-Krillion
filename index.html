@@ -12,6 +12,8 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
 </script>
 </head>
 <body>
+<div class="deep-bg" aria-hidden="true"><div class="deep-rays"></div></div>
+<div class="vignette" aria-hidden="true"></div>
 <!-- One page for everyone. ?role=host | projector | player1 | player2 picks the view.
      Each view loads only the code it needs: the player view never loads questions.js. -->
 <div id="app">
@@ -77,26 +79,11 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
 <template id="tpl-projector">
 <!-- A fixed 1280×960 pixel-art stage (laid out like the concept art), scaled to fit the screen. -->
 <div class="px-fit"><div class="px-stage proj" id="stage">
-  <div class="lane l1">
-    <div class="scene">
-      <div class="scroll" id="scroll1"><img class="ocean-img" src="assets/ocean.png" alt=""></div>
-      <div class="krill" id="krill1"><img src="assets/krill-p1.png" alt=""></div>
-    </div>
-    <div class="rail"><div class="rail-in" id="rail1"></div></div>
-    <div class="tierbox hidden" id="tier1"><div class="tier-name"></div><div class="tier-gain"></div></div>
-    <div class="fx" id="fx1"></div>
-  </div>
-  <div class="lane l2">
-    <div class="scene">
-      <div class="scroll" id="scroll2"><img class="ocean-img" src="assets/ocean.png" alt=""></div>
-      <div class="krill" id="krill2"><img src="assets/krill-p2.png" alt=""></div>
-    </div>
-    <div class="rail"><div class="rail-in" id="rail2"></div></div>
-    <div class="tierbox hidden" id="tier2"><div class="tier-name"></div><div class="tier-gain"></div></div>
-    <div class="fx" id="fx2"></div>
-  </div>
+  <div class="lane l1" id="lane1"></div>
+  <div class="lane l2" id="lane2"></div>
   <img class="mini" src="assets/minimap.png" alt="Depth map">
   <img class="frame" src="assets/frame.png" alt="">
+  <div class="plate-on" aria-hidden="true"></div>
   <h1 class="sr-only" id="title"></h1>
   <section class="pp p1" aria-label="Player 1">
     <div class="pp-top"><div class="pp-name" id="name1"></div><div class="pips" id="pips1"></div></div>
@@ -112,8 +99,6 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
       <div class="pp-row"><div class="pp-time" id="time2"></div><div class="pp-box" id="box2"></div><div class="pp-btn" id="btn2">Dive</div></div>
     </div>
   </section>
-  <output class="dtag p1" id="dtag1"></output>
-  <output class="dtag p2" id="dtag2"></output>
   <svg class="chains" width="1280" height="960" viewBox="0 0 1280 960" aria-hidden="true"><path id="chain1" fill="#ff5c86"/><path id="chain2" fill="#3fd0e6"/></svg>
   <div class="arm p1" id="arm1"><img class="a" src="assets/arm-p1.png" alt=""><img class="c" src="assets/claw-p1.png" alt=""></div>
   <div class="arm p2" id="arm2"><div class="flip"><img class="a" src="assets/arm-p2.png" alt=""><img class="c" src="assets/claw-p2.png" alt=""></div></div>
@@ -147,10 +132,7 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
   <div class="hint">▼ rarer answers dive deeper ▼</div>
   <div class="plate" role="img" aria-label="K.S.S. Krillion"></div>
 
-  <div class="pl-lane">
-    <img class="ocean-img" src="assets/ocean.png" alt="">
-    <div class="krill" id="krill"><img id="krillImg" src="assets/krill-p1.png" alt=""></div>
-  </div>
+  <div class="pl-lane" id="lane"></div>
 </div></div>
 </template>
 
@@ -164,9 +146,9 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   const ROLES = {
     host:      { tpl: "tpl-host",      label: "Host",      view: "host",
                  scripts: ["js/questions.js", "js/match.js", "js/peerhub.js", "js/views/host.js"] },
-    projector: { tpl: "tpl-projector", label: "Projector", view: "projector", scripts: ["js/views/projector.js"] },
-    player1:   { tpl: "tpl-player",    label: "Player 1",  view: "player", arg: "p1", scripts: ["js/views/player.js"] },
-    player2:   { tpl: "tpl-player",    label: "Player 2",  view: "player", arg: "p2", scripts: ["js/views/player.js"] },
+    projector: { tpl: "tpl-projector", label: "Projector", view: "projector", scripts: ["js/lane.js", "js/views/projector.js"] },
+    player1:   { tpl: "tpl-player",    label: "Player 1",  view: "player", arg: "p1", scripts: ["js/lane.js", "js/views/player.js"] },
+    player2:   { tpl: "tpl-player",    label: "Player 2",  view: "player", arg: "p2", scripts: ["js/lane.js", "js/views/player.js"] },
   };
   const params = new URLSearchParams(location.search);
   const extra = params.has("local") ? "&local" : "";
@@ -182,6 +164,7 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   }
 
   document.title = title + " — " + role.label;
+  if (role.view !== "host") KSSUI.bubbles(16);
   const app = document.getElementById("app");
   app.innerHTML = "";
   app.appendChild(document.getElementById(role.tpl).content.cloneNode(true));

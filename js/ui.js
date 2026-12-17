@@ -30,6 +30,13 @@ window.KSSUI = {
     fit();
     addEventListener("resize", fit);
   },
+  // one progress square: null = not answered yet (outlined in the player's colour),
+  // otherwise filled with the answer's tier colour (grey for no points)
+  pip(r, now) {
+    if (!r) return `<i class="todo${now ? " now" : ""}"></i>`;
+    const c = r.tier ? this.tier(r.tier).color : "#5b6b85";
+    return `<i style="background:${c};border-color:${c}"></i>`;
+  },
   // seconds left in the current prompt
   secondsLeft(game, db) {
     if (!game || game.phase !== "prompt") return 0;
