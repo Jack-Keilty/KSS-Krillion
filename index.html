@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KSS Krillion</title>
-<link rel="stylesheet" href="css/style.css">
+<script>
+// GitHub Pages lets browsers reuse old copies of files for up to 10 minutes, so an update could
+// seem not to show up. Adding a unique ?v= makes every page load fetch the newest files.
+window.KSS_V = Date.now().toString(36);
+document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
+</script>
 </head>
 <body>
 <!-- One page for everyone. ?role=host | projector | player1 | player2 picks the view.
@@ -132,9 +137,10 @@
 </div>
 </template>
 
-<script src="js/config.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/db.js"></script>
+<script>
+document.write(["js/config.js", "js/ui.js", "js/db.js"]
+  .map((s) => '<script src="' + s + '?v=' + KSS_V + '"><\/script>').join(""));
+</script>
 <script>
 (async function () {
   window.KSSViews = {};

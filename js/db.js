@@ -161,7 +161,8 @@
   function loadScript(src) {
     return new Promise((res, rej) => {
       const s = document.createElement("script");
-      s.src = src;
+      // local files get the page's ?v= so the newest copy loads (see index.html)
+      s.src = /^https?:/.test(src) || !window.KSS_V ? src : src + "?v=" + window.KSS_V;
       s.onload = res;
       s.onerror = () => { s.remove(); rej(new Error("Could not load " + src)); };
       document.head.appendChild(s);
