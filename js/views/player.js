@@ -137,7 +137,7 @@ window.KSSViews.player = async function (P) {
     const res = (i) => myRes && myRes["q" + i];
     const upto = phase === "final" ? total : active ? game.index : 0;
     const cur = active ? res(game.index) : null;
-    const visible = !!(cur && (phase === "reveal" || game.live));
+    const visible = !!(cur && (phase === "reveal" || (game.live && !game.hold)));
     let pips = "";
     for (let i = 0; i < total; i++) {
       const shown = i < upto || (active && i === game.index && visible);

@@ -82,6 +82,16 @@ started skips it, and **Replay intro** plays it again. **New game** brings the t
 **Reopening an answer:** setting a player's Override to "0 · no points" while a prompt is still running
 unlocks that player so they can answer again.
 
+## Rubber banding (keeps it close)
+
+Tick **🪢 Rubber banding** on the host page to keep the game close enough that either player can win on the last prompt. It stays on or off through a reset. Only the host page sees what it changes.
+
+- **Prompts 1–2:** scored normally.
+- **Prompts 3–6:** when one player is more than about 70 points ahead (40 on prompt 6), the leader's correct answers move down the tiers and the trailing player's move up, enough to close most of the gap. Blank or wrong answers are never changed, and One in a Krillion is saved for the last prompt.
+- **Prompt 7:** both answers stay hidden until both are in or time runs out. Then the rarer answer gets One in a Krillion, and the other gets the highest tier that still finishes just behind. If both answers are the same tier, the player who was behind going into the last prompt wins (if scores were level, the first to answer wins). If the trailing player was simply too far behind, the leader still wins.
+- **On the host page:** each changed answer shows its real tier ("🪢 was Plankton"), and a note after the last prompt says how the game was decided.
+- The tuning numbers are at the top of `js/rubberband.js`.
+
 ## Audience game (single player)
 
 People in the audience can play the same prompts on their own phones while the contestants play.

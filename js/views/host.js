@@ -65,15 +65,21 @@ window.KSSViews.host = async function () {
     if (attemptsFor !== g.index) { attempts.p1 = []; attempts.p2 = []; attemptsFor = g.index; }
     attempts[p].push({ text: sub.text, status: r.status });
 
-    if (r.status === "match") lock(p, g.index, r.answer.answer, r.answer.tier, sub.text, sub.id);
+    if (r.status === "match") lock(p, g.index, r.answer.answer, r.answer.tier, sub.text, sub.id, true);
     else if (r.status === "suggest") reply("suggest", { text: r.answer.answer });
     else reply(r.status);
   }
 
-  function lock(p, i, answer, tier, raw, id) {
+  const other = (p) => (p === "p1" ? "p2" : "p1");
+  const totalBefore = (p, i) => KSSUI.total(S.res && S.res[p], i);
+  function lock(p, i, answer, tier, raw, id, auto) {
+    // rubber banding: an automatic match on a middle prompt can move up or down the tiers
+    const natural = tier || null;
+    if (auto && S.rubber && tier) tier = KSSRubber.step(i, N, totalBefore(p, i) - totalBefore(other(p), i), tier);
     const points = tier ? KSSUI.tier(tier).points : 0;
     db.update("", {
-      [`res/${p}/q${i}`]: { answer: answer || null, tier: tier || null, points, raw: raw || "" },
+      [`res/${p}/q${i}`]: { answer: answer || null, tier: tier || null, points, raw: raw || "", at: db.now(),
+                            natural: auto && natural !== (tier || null) ? natural : null },
       [`fb/${p}`]: { id: id || "host-" + Date.now(), q: i, status: "locked" },
       [`locks/${p}`]: i,   // public "has answered" flag, so the other player can be told
     });
@@ -84,7 +90,8 @@ window.KSSViews.host = async function () {
     attempts.p1 = []; attempts.p2 = []; attemptsFor = i;
     db.update("", {
       game: { phase: "prompt", index: i, total: N, prompt: Q[i].prompt,
-              endsAt: db.now() + cfg.secondsPerPrompt * 1000, live: S.game.live },
+              endsAt: db.now() + cfg.secondsPerPrompt * 1000, live: S.game.live,
+              hold: !!S.rubber && i === N - 1 },   // rubber banding: the last answers show together at time's up
       typing: null,
       locks: null,
     });
@@ -95,12 +102,26 @@ window.KSSViews.host = async function () {
     if (endedIndex === g.index + ":" + g.endsAt) return;   // already sent
     endedIndex = g.index + ":" + g.endsAt;
     const upd = { "game/phase": "reveal" };
+    const fin = {};
     for (const p of PLAYERS) {
-      if (!res(p, g.index)) {
+      fin[p] = res(p, g.index);
+      if (!fin[p]) {
         const last = attempts[p][attempts[p].length - 1];
-        upd[`res/${p}/q${g.index}`] = { answer: null, tier: null, points: 0, raw: last ? last.text : "" };
+        fin[p] = { answer: null, tier: null, points: 0, raw: last ? last.text : "" };
+        upd[`res/${p}/q${g.index}`] = fin[p];
         upd[`fb/${p}`] = { id: "end" + g.index, q: g.index, status: "timeout" };
       }
+    }
+    // rubber banding, last prompt: the rarer answer gets One in a Krillion, the other the most that still loses
+    if (g.hold && S.rubber && g.index === N - 1) {
+      const side = (p) => ({ tier: fin[p].natural || fin[p].tier, total: totalBefore(p, g.index), at: fin[p].at });
+      const out = KSSRubber.last(side("p1"), side("p2"));
+      for (const p of PLAYERS) {
+        const t = out[p === "p1" ? "a" : "b"], nat = fin[p].natural || fin[p].tier || null;
+        upd[`res/${p}/q${g.index}`] = Object.assign({}, fin[p], { tier: t, points: t ? KSSUI.tier(t).points : 0,
+          natural: t !== nat ? nat : null });
+      }
+      upd["game/rbNote"] = out.note;
     }
     db.update("", upd);
   }
@@ -111,7 +132,7 @@ window.KSSViews.host = async function () {
   }
   function resetGame() {
     if (!confirm("Reset the game? All answers and scores will be cleared.")) return;
-    db.set("", { names: S.names || {}, game: { phase: "lobby", total: N, live: S.game ? S.game.live : cfg.liveAnswersOnScreen } });
+    db.set("", { names: S.names || {}, rubber: !!S.rubber, game: { phase: "lobby", total: N, live: S.game ? S.game.live : cfg.liveAnswersOnScreen } });
   }
 
   // host override: set a player's tier for prompt i ("zero" = no points)
@@ -144,6 +165,7 @@ window.KSSViews.host = async function () {
   };
   $("saveNames").onclick = () => db.set("names", { p1: $("n1").value.trim() || "Player 1", p2: $("n2").value.trim() || "Player 2" });
   $("live").onchange = () => db.set("game/live", $("live").checked);
+  $("rubber").onchange = () => db.set("rubber", $("rubber").checked);
   $("reset").onclick = resetGame;
   document.querySelector(".host").addEventListener("click", (e) => {
     const p = e.target.dataset && e.target.dataset.kick;
@@ -159,6 +181,7 @@ window.KSSViews.host = async function () {
     const g = S.game, names = S.names || {};
     if (!namesFilled && S.names) { $("n1").value = names.p1 || ""; $("n2").value = names.p2 || ""; namesFilled = true; }
     $("live").checked = !!g.live;
+    $("rubber").checked = !!S.rubber;
     for (const [i, p] of PLAYERS.entries()) {
       const seen = S.presence && S.presence[p];
       const on = seen && db.now() - seen < 12000;
@@ -170,7 +193,7 @@ window.KSSViews.host = async function () {
       if (connHtml[p] !== html) { $("c" + (i + 1)).innerHTML = html; connHtml[p] = html; }
     }
 
-    const sig = JSON.stringify([g, S.res, S.fb, names, attempts]);
+    const sig = JSON.stringify([g, S.res, S.fb, names, attempts, S.rubber]);
     if (sig === lastSig) { tick(); return; }
     lastSig = sig;
 
@@ -185,6 +208,7 @@ window.KSSViews.host = async function () {
     if (g.phase === "reveal") B.push(g.index + 1 < N ? `<button class="act" data-a="next">▶ Start prompt ${g.index + 2}</button>`
                                                      : `<button class="act" data-a="next">🏁 Show final results</button>`);
     if (g.phase === "final") B.push(`<button class="act" data-a="restart">↺ New game</button>`);
+    if (g.rbNote && g.phase !== "prompt") B.push(`<span class="rb-note">🪢 Rubber banding on the last prompt: ${esc(g.rbNote)}</span>`);
     $("buttons").innerHTML = B.join("");
 
     // player panels
@@ -202,6 +226,8 @@ window.KSSViews.host = async function () {
             ? `<div style="font-size:1.4rem;font-weight:800">${esc(r.answer)} <span class="badge" style="background:${KSSUI.tier(r.tier).color}">${esc(KSSUI.tier(r.tier).name)} +${r.points}</span></div>`
             : `<div style="font-size:1.2rem;font-weight:800">No points ${r.raw ? `(last try: “${esc(r.raw)}”)` : ""}</div>`)
           : `<div class="muted">Thinking…</div>`;
+        if (r && r.natural) body += `<div class="rb-note">🪢 Rubber banding: really ${esc(KSSUI.tier(r.natural).name)} (${KSSUI.tier(r.natural).points})</div>`;
+        if (g.hold && g.phase === "prompt" && r) body += `<div class="rb-note">🪢 Last prompt: held until both answers are in</div>`;
         const curTier = r ? r.tier || "zero" : "";
         body += `<div class="row" style="margin-top:10px">Override:
           <select data-p="${p}">
@@ -214,7 +240,8 @@ window.KSSViews.host = async function () {
       let hist = "";
       for (let i = 0; i < upto; i++) {
         const r = res(p, i);
-        hist += `<div class="muted" style="font-size:0.9rem">${i + 1}. ${r && r.tier ? `${esc(r.answer)} — ${esc(KSSUI.tier(r.tier).name)} +${r.points}` : "no points"}</div>`;
+        hist += `<div class="muted" style="font-size:0.9rem">${i + 1}. ${r && r.tier ? `${esc(r.answer)} — ${esc(KSSUI.tier(r.tier).name)} +${r.points}` : "no points"}${
+          r && r.natural ? ` <span class="rb-tag">🪢 was ${esc(KSSUI.tier(r.natural).name)}</span>` : ""}</div>`;
       }
       return `<div class="card panel pcard ${p}">
         <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">${name}</h2>

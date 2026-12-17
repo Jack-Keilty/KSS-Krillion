@@ -118,7 +118,7 @@ window.KSSViews.projector = async function () {
     for (const p of PLAYERS) {
       let pts = KSSUI.total(S.res && S.res[p], upto);
       const r = active ? res(p, g.index) : null;
-      visible[p] = !!(r && (g.phase === "reveal" || g.live));
+      visible[p] = !!(r && (g.phase === "reveal" || (g.live && !g.hold)));
       if (visible[p]) pts += r.points || 0;
       depth[p] = pts * cfg.metersPerPoint;
       newKey[p] = visible[p] ? `${g.index}:${r.tier}:${r.points}` : null;
@@ -152,9 +152,9 @@ window.KSSViews.projector = async function () {
       // answer box: live typing, then the locked-in answer
       let box = "";
       if (active) {
-        const showAns = g.phase === "reveal" || g.live;
+        const showAns = g.phase === "reveal" || (g.live && !g.hold);
         const ty = S.typing && S.typing[p];
-        const typed = g.phase === "prompt" && g.live && ty && ty.q === g.index ? ty.text : "";
+        const typed = g.phase === "prompt" && g.live && !g.hold && ty && ty.q === g.index ? ty.text : "";
         if (!r && typed) box = `${esc(typed)}<i class="caret"></i>`;
         else if (!r && g.phase === "reveal") box = `<span class="ph">No answer</span>`;
         else if (!r) box = `<span class="ph dots">Thinking</span>`;

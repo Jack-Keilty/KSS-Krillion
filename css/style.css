@@ -541,3 +541,29 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 @media (prefers-reduced-motion: reduce) { .fx-ring, .fx-silt { display: none; } }
 .lane.left .dtag { transform-origin: 0 50%; }
 .lane.right .dtag { transform-origin: 100% 50%; }
+
+/* host page: rubber banding notes (host only) */
+.rb-note { margin-top: 6px; color: var(--gold); font-size: 0.95rem; }
+.rb-tag { color: var(--gold); }
+
+/* ---------- title: red and blue split (chromatic aberration) ----------
+   Covers the role picker, projector lobby, intro and audience start screen.
+   Two offset copies of the text in red and blue sit behind a white core. */
+.launch h1#title, .splash h1, .in-title, .aud-screen .aud-title {
+  --ca: 0.06em;
+  color: #fff;
+  text-shadow:
+    calc(var(--ca) * -1) 0 0 #ff2b55,
+    var(--ca) 0 0 #1fb6ff,
+    0 0 0.35em rgba(255, 43, 85, 0.25),
+    0 0.08em 0 rgba(0, 0, 0, 0.55);
+  animation: ca-jitter 3.2s steps(1) infinite;
+}
+.in-title { --ca: 0.045em; }
+@keyframes ca-jitter {
+  0%, 100% { text-shadow: -0.06em 0 0 #ff2b55, 0.06em 0 0 #1fb6ff, 0 0 0.35em rgba(255, 43, 85, 0.25), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
+  91% { text-shadow: -0.1em 0.015em 0 #ff2b55, 0.09em -0.015em 0 #1fb6ff, 0 0 0.35em rgba(31, 182, 255, 0.3), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
+  94% { text-shadow: -0.035em 0 0 #ff2b55, 0.035em 0 0 #1fb6ff, 0 0 0.35em rgba(255, 43, 85, 0.25), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
+  97% { text-shadow: -0.075em -0.01em 0 #ff2b55, 0.075em 0.01em 0 #1fb6ff, 0 0 0.35em rgba(255, 43, 85, 0.25), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) { .launch h1#title, .splash h1, .in-title, .aud-screen .aud-title { animation: none; } }

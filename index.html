@@ -40,6 +40,7 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
     <div class="row" style="margin:0">
       <button class="act alt" id="openScreen">Open projector screen ↗</button>
       <label><input type="checkbox" id="live"> Show answers on projector as they lock in</label>
+      <label title="Keeps the game close: from prompt 3 the leader's answers move down the tiers and the trailer's move up, and on the last prompt the rarer answer wins the game (same tier: whoever was behind wins)."><input type="checkbox" id="rubber"> 🪢 Rubber banding</label>
     </div>
   </div>
 
@@ -216,7 +217,7 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   window.KSSViews = {};
   const ROLES = {
     host:      { tpl: "tpl-host",      label: "Host",      view: "host",
-                 scripts: ["js/questions.js", "js/match.js", "js/peerhub.js", "js/audnet.js", "js/views/audhost.js", "js/views/host.js"] },
+                 scripts: ["js/questions.js", "js/match.js", "js/rubberband.js", "js/peerhub.js", "js/audnet.js", "js/views/audhost.js", "js/views/host.js"] },
     projector: { tpl: "tpl-projector", label: "Projector", view: "projector", scripts: ["js/lane.js", "js/audnet.js", "js/views/projector.js"] },
     player1:   { tpl: "tpl-player",    label: "Player 1",  view: "player", arg: "p1", scripts: ["js/lane.js", "js/views/player.js"] },
     player2:   { tpl: "tpl-player",    label: "Player 2",  view: "player", arg: "p2", scripts: ["js/lane.js", "js/views/player.js"] },
