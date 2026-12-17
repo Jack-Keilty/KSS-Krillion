@@ -62,9 +62,13 @@ window.KSSViews.projector = async function () {
   }
 
   // ---------- camera ----------
-  const VIEW_M = 50;          // the scale never shows more than 50 m at once
-  const DIVER_AT = 0.4;       // diver sits 40% of the way down its view
-  const SPLIT_FROM = 20, SPLIT_TO = 40;   // metres apart where the view starts / finishes splitting
+  // Under SHARE_UNDER metres apart: one shared view, centred between the divers and zoomed to fit
+  // both. Further apart: each lane has its own camera with its diver fixed in the middle.
+  const LANE_VIEW_M = 30;      // metres of ocean shown when each diver has its own camera
+  const PAD_M = 12;            // room above and below the divers in the shared view
+  const SHARE_UNDER = 100;     // metres apart where the view splits
+  const BLEND_M = 20;          // shared -> split blends over this many metres around SHARE_UNDER
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const ocean = $("ocean");
   const rulerC = $("ruler");
   const mkRuler = (cls) => { const r = document.createElement("div"); r.className = "ruler " + cls; ocean.prepend(r); return r; };
@@ -75,15 +79,66 @@ window.KSSViews.projector = async function () {
     <div class="mm-win p1"></div><div class="mm-win p2"></div><div class="mm-dot p1"></div><div class="mm-dot p2"></div></div>
     <div class="mm-lbl mm-max"></div>`;
   ocean.appendChild(mini);
-  const snow = [1, 2].map((n) => { const d = document.createElement("div"); d.className = "snow"; $("sea" + n).appendChild(d); return d; });
+
+  // scenery: each lane's sea is a window into its own stretch of ocean
+  const lanes = [1, 2].map((n) => {
+    const sea = $("sea" + n);
+    sea.innerHTML = `<div class="sky"></div><div class="rays"></div><div class="snow"></div>
+      <div class="lane-world l${n}"><div class="wall ${n === 1 ? "left" : "right"}"></div><div class="life"></div></div>`;
+    const q = (c) => sea.querySelector(c);
+    return { n, sky: q(".sky"), rays: q(".rays"), snow: q(".snow"), wall: q(".wall"), life: q(".life"), fish: new Map() };
+  });
   const last = {};
   const setIf = (key, el, prop, val) => { if (last[key] !== val) { last[key] = val; prop === "text" ? (el.textContent = val) : (el.style[prop] = val); } };
 
-  function drawRuler(el, key, top, pxPerM, show) {
+  // sea life, placed deterministically in 14 m bands so it's always in the same spot for a given depth
+  const BAND_M = 14;
+  function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const CREATURES = [
+    [0,    ["🐠", "🐟", "🐡", "🐠", "🐟"]],
+    [80,   ["🐟", "🐠", "🐢", "🪼", "🐟", "🦑"]],
+    [300,  ["🦑", "🪼", "🐙", "🦈", "🐟", "🐋"]],
+    [1000, ["🪼", "🦐", "🦑", "🪼", "🐙"]],
+  ];
+  function creature(band, n) {
+    const r = rng(band * 7919 + n * 104729);
+    if (r() > 0.55) return null;
+    const m = band * BAND_M + r() * BAND_M;
+    if (m < 4) return null;
+    const pool = CREATURES.filter(([from]) => m >= from).pop()[1];
+    return { m, icon: pool[Math.floor(r() * pool.length)], x: 10 + r() * 80, size: 1.6 + r() * 1.8,
+             dur: 4 + r() * 6, delay: -r() * 10, dir: r() < 0.5 ? -1 : 1, glow: m > 900 };
+  }
+  function drawLife(L, topM, botM, pxPerM) {
+    const b0 = Math.max(0, Math.floor(topM / BAND_M) - 1), b1 = Math.ceil(botM / BAND_M) + 1;
+    if (b1 - b0 > 400) return;   // only while zoomed in enough for it to matter
+    for (const [b, f] of L.fish) if (b < b0 || b > b1) { f.el.remove(); L.fish.delete(b); }
+    for (let b = b0; b <= b1; b++) {
+      if (!L.fish.has(b)) {
+        const c = creature(b, L.n);
+        let el = null;
+        if (c) {
+          el = document.createElement("div");
+          el.className = "fish" + (c.glow ? " glow" : "");
+          el.style.left = c.x + "%";
+          el.style.fontSize = c.size + "rem";
+          el.innerHTML = `<span style="animation-duration:${c.dur}s;animation-delay:${c.delay}s;--flip:${c.dir}">${c.icon}</span>`;
+          L.life.appendChild(el);
+        }
+        L.fish.set(b, { el: el || { remove() {}, style: {} }, m: c ? c.m : 0, real: !!c });
+      }
+      const f = L.fish.get(b);
+      if (f.real) f.el.style.transform = `translateY(${((f.m - topM) * pxPerM).toFixed(1)}px)`;
+    }
+  }
+
+  function drawRuler(el, key, top, view, pxPerM, show) {
     setIf(key + "d", el, "display", show ? "" : "none");
     if (!show) return;
-    const first = Math.floor(top / 5) * 5, want = [];
-    for (let m = Math.max(0, first); m <= top + VIEW_M + 5; m += 5) want.push(m);
+    const minor = view <= 40 ? 5 : view <= 90 ? 10 : 25;
+    const first = Math.floor(top / minor) * minor, want = [];
+    for (let m = Math.max(0, first); m <= top + view + minor; m += minor) want.push(m);
     while (el.childElementCount < want.length) {
       const t = document.createElement("div"); t.className = "tick"; t.innerHTML = "<span></span>"; el.appendChild(t);
     }
@@ -92,8 +147,9 @@ window.KSSViews.projector = async function () {
       if (m === undefined) { t.style.display = "none"; return; }
       t.style.display = "";
       t.style.transform = `translateY(${((m - top) * pxPerM).toFixed(1)}px)`;
-      t.classList.toggle("minor", m % 10 !== 0);
-      t.firstChild.textContent = m % 10 ? "" : m ? `-${m.toLocaleString()}m` : "Surface";
+      const major = m % (minor * 2) === 0;
+      t.classList.toggle("minor", !major);
+      t.firstChild.textContent = !major ? "" : m ? `-${m.toLocaleString()}m` : "Surface";
     });
   }
 
@@ -104,38 +160,49 @@ window.KSSViews.projector = async function () {
 
   function frame(now) {
     const d = { p1: curDepth("p1", now), p2: curDepth("p2", now) };
-    const H = ocean.clientHeight, W = ocean.clientWidth;
+    const H = ocean.clientHeight;
     if (!H) return;
-    const pxPerM = H / VIEW_M;
     const gap = Math.abs(d.p1 - d.p2), mid = (d.p1 + d.p2) / 2;
-    const split = Math.min(1, Math.max(0, (gap - SPLIT_FROM) / (SPLIT_TO - SPLIT_FROM)));
+    const split = clamp((gap - (SHARE_UNDER - BLEND_M / 2)) / BLEND_M, 0, 1);
+    const sharedView = Math.max(LANE_VIEW_M, gap + PAD_M * 2);
+    const view = sharedView + (LANE_VIEW_M - sharedView) * split;
+    // leave room for the diver drawing: its icon is centred on its depth, its name tag hangs below
+    const ICON_HALF = 26, BELOW = 52;
+    const pxPerM = (H - ICON_HALF - BELOW) / view;
+    const yOf = (m, top) => ICON_HALF + (m - top) * pxPerM;   // ocean y of a depth
     const camTop = {};
-    for (const p of ["p1", "p2"]) {
-      const centre = mid + (d[p] - mid) * split;
-      camTop[p] = Math.max(-VIEW_M * 0.12, centre - VIEW_M * DIVER_AT);
-    }
+    for (const p of ["p1", "p2"]) camTop[p] = mid + (d[p] - mid) * split - view / 2;
     const oceanTop = ocean.getBoundingClientRect().top;
 
     ["p1", "p2"].forEach((p, k) => {
-      const n = k + 1, m = Math.round(d[p]);
+      const n = k + 1, m = Math.round(d[p]), L = lanes[k];
       setIf("dl" + n, $("depth" + n), "text", KSSUI.fmtDepth(m));
       setIf("tg" + n, $("t" + n), "text", `${tagName[p]} · ${KSSUI.fmtDepth(m)}`);
-      const y = (d[p] - camTop[p]) * pxPerM;
-      setIf("dv" + n, $("d" + n), "transform", `translate(-50%, ${y.toFixed(1)}px)`);
-      // this lane's water: a gradient from the depth at the top of the screen to the bottom
-      const topM = camTop[p] - oceanTop / pxPerM, botM = camTop[p] + (innerHeight - oceanTop) / pxPerM;
-      const grad = `linear-gradient(180deg, ${waterAt(Math.max(0, topM))}, ${waterAt(Math.max(0, (topM + botM) / 2))}, ${waterAt(Math.max(0, botM))})`;
+      setIf("dv" + n, $("d" + n), "transform", `translate(-50%, ${(yOf(d[p], camTop[p]) - ICON_HALF).toFixed(1)}px)`);
+
+      // what this lane's sea shows: depth at the top and bottom of the whole screen
+      const topM = camTop[p] - (oceanTop + ICON_HALF) / pxPerM, botM = topM + innerHeight / pxPerM;
+      const grad = `linear-gradient(180deg, ${waterAt(Math.max(0, topM - 20))} 0%, ${waterAt(Math.max(0, (topM + botM) / 2 + 40))} 55%, ${waterAt(Math.max(0, botM + 140))} 100%)`;
       setIf("sea" + n, $("sea" + n), "backgroundImage", grad);
-      // drifting specks move with the water so you can feel the dive
-      setIf("sn" + n, snow[k], "backgroundPosition", `0 ${(-(camTop[p] * pxPerM) % 240).toFixed(1)}px`);
+      const surfaceY = -topM * pxPerM;   // screen y of the ocean surface
+      setIf("sky" + n, L.sky, "display", surfaceY > -40 ? "" : "none");
+      if (surfaceY > -40) setIf("skyt" + n, L.sky, "transform", `translateY(${(surfaceY - innerHeight).toFixed(1)}px)`);
+      setIf("ray" + n, L.rays, "opacity", clamp(1 - d[p] / 150, 0, 1).toFixed(2));
+      setIf("sn" + n, L.snow, "backgroundPosition", `0 ${(-(topM * pxPerM) % 240).toFixed(1)}px`);
+      // trench walls close in as the diver goes deeper
+      setIf("ww" + n, L.wall, "width", `${(clamp((d[p] - 40) / 500, 0, 1) * 16).toFixed(2)}%`);
+      setIf("wp" + n, L.wall, "backgroundPosition", `0 ${(-(topM * pxPerM) % 320).toFixed(1)}px`);
+      drawLife(L, topM, botM, pxPerM);
     });
 
     const splitView = split > 0;
-    drawRuler(rulerC, "rc", camTop.p1, pxPerM, !splitView);
-    drawRuler(rulerL, "rl", camTop.p1, pxPerM, splitView);
-    drawRuler(rulerR, "rr", camTop.p2, pxPerM, splitView);
+    const rTop = (p) => camTop[p] - ICON_HALF / pxPerM;   // depth at the ocean's top edge
+    const rView = H / pxPerM;
+    drawRuler(rulerC, "rc", rTop("p1"), rView, pxPerM, !splitView);
+    drawRuler(rulerL, "rl", rTop("p1"), rView, pxPerM, splitView);
+    drawRuler(rulerR, "rr", rTop("p2"), rView, pxPerM, splitView);
 
-    // mini map: only while the two cameras are apart
+    // depth map: only while the two cameras are apart
     mini.classList.toggle("hidden", !splitView);
     if (splitView) {
       const max = niceMax(Math.max(d.p1, d.p2, anim.p1.to, anim.p2.to) * 1.15);
@@ -143,10 +210,10 @@ window.KSSViews.projector = async function () {
       const stops = [0, 0.25, 0.5, 0.75, 1].map((f) => `${waterAt(max * f)} ${f * 100}%`).join(",");
       setIf("mmw", mini.querySelector(".mm-water"), "background", `linear-gradient(180deg, ${stops})`);
       for (const p of ["p1", "p2"]) {
-        const pct = (v) => `${Math.min(100, Math.max(0, (v / max) * 100)).toFixed(2)}%`;
+        const pct = (v) => `${clamp((v / max) * 100, 0, 100).toFixed(2)}%`;
         setIf("mmd" + p, mini.querySelector(".mm-dot." + p), "top", pct(d[p]));
         setIf("mmwt" + p, mini.querySelector(".mm-win." + p), "top", pct(Math.max(0, camTop[p])));
-        setIf("mmwh" + p, mini.querySelector(".mm-win." + p), "height", `max(3px, ${((VIEW_M / max) * 100).toFixed(2)}%)`);
+        setIf("mmwh" + p, mini.querySelector(".mm-win." + p), "height", `max(3px, ${((view / max) * 100).toFixed(2)}%)`);
       }
     }
   }
@@ -212,7 +279,7 @@ window.KSSViews.projector = async function () {
 
       const flash = document.createElement("div");
       flash.className = "fx-flash";
-      flash.style.background = `radial-gradient(circle at 50% 40%, ${color}, transparent 70%)`;
+      flash.style.background = `radial-gradient(circle at ${lanePct(p)}% 50%, ${color}, transparent 45%)`;
       $("sea" + n).appendChild(flash);
       setTimeout(() => flash.remove(), 1400);
     }
