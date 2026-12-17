@@ -213,6 +213,26 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   .map((s) => '<script src="' + s + '?v=' + KSS_V + '"><\/script>').join(""));
 </script>
 <script>
+// Wave: wraps each letter of the big headings so a slow wave can roll through them.
+// Words stay unbreakable, and screen readers get the plain text via aria-label.
+(function () {
+  const SEL = ".launch h1#title, .splash h1, .in-title, .aud-screen .aud-title, .aud-qr h1, .aud-win-body h1, .aud-thanks h1";
+  function wave(el) {
+    const text = el.textContent;
+    if (!text.trim() || el.dataset.waved === text) return;
+    el.dataset.waved = text;
+    el.setAttribute("aria-label", text.trim());
+    let i = 0;
+    el.innerHTML = text.split(/(\s+)/).map((w) => /^\s+$/.test(w) || !w ? w
+      : `<span class="wv-word" aria-hidden="true">${[...w].map((c) =>
+          `<span class="wv" style="--i:${i++}">${c.replace(/[&<>"]/g, (m) => "&#" + m.charCodeAt(0) + ";")}</span>`).join("")}</span>`).join("");
+  }
+  const scan = () => document.querySelectorAll(SEL).forEach(wave);
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener("DOMContentLoaded", scan);
+})();
+</script>
+<script>
 (async function () {
   window.KSSViews = {};
   const ROLES = {

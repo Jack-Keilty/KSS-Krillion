@@ -567,3 +567,10 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
   97% { text-shadow: calc(var(--ca) * -1.25) calc(var(--ca) * 1.25) 0 #ff2b55, calc(var(--ca) * 1.25) calc(var(--ca) * -1.25) 0 #1fb6ff, 0 0 0.35em rgba(255, 43, 85, 0.25), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) { .launch h1#title, .splash h1, .in-title, .aud-screen .aud-title { animation: none; } }
+
+/* ---------- wave through the big headings (letters wrapped by index.html) ----------
+   Slow and small: each letter rises about 4% of its height, a little after the one before. */
+.wv-word { display: inline-block; white-space: nowrap; }
+.wv { display: inline-block; animation: wv 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * 0.11s - 28s);   /* runs left to right, already moving on load */ }
+@keyframes wv { 0%, 100% { transform: translateY(0.03em); } 50% { transform: translateY(-0.04em); } }
+@media (prefers-reduced-motion: reduce) { .wv { animation: none; } }
