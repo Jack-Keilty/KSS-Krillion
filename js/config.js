@@ -38,9 +38,9 @@ window.KSS_CONFIG = {
 window.KSS_TIERS = {
   plankton:           { name: "Plankton",      points: 10,  color: "#93a2c1" },
   too_clever:         { name: "Too Clever",          points: 15,  color: "#e4a266", line: false },
-  schoolar:           { name: "Schoolar",    points: 30,  color: "#7be0fb" },
+  schooler:           { name: "Schooler",    points: 30,  color: "#7be0fb" },
   rare:               { name: "Rare", points: 60,  color: "#ec5f59" },
   deep_cut:           { name: "Deep Cut", points: 85,  color: "#987cf7" },
   one_in_a_krillion:  { name: "One in a Krillion",     points: 100, color: "#f8d377" },
 };
-window.KSS_TIER_ORDER = ["plankton", "too_clever", "schoolar", "rare", "deep_cut", "one_in_a_krillion"];
+window.KSS_TIER_ORDER = ["plankton", "too_clever", "schooler", "rare", "deep_cut", "one_in_a_krillion"];

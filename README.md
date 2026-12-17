@@ -55,7 +55,7 @@ typing and their answers as they lock in, or hides both until time's up. When an
 that player's krill sinks straight away: its tier card pops up, the Dive button presses, a bubble trail
 follows it down and the depth tag counts up. The rarer half of the tiers get a big banner and a flash,
 and the rarest tier adds sparkles. Dashed **tier lines** mark the border of every tier the dive passes
-(Plankton, Schoolar, Rare, …) and flash blue as the krill goes through them; set `line: false` on a tier
+(Plankton, Schooler, Rare, …) and flash blue as the krill goes through them; set `line: false` on a tier
 in `js/config.js` to leave it out (Too Clever is). Each Chromebook shows the same dive for its own
 player, at the same moment the audience sees it.
 
@@ -94,7 +94,7 @@ Open `js/questions.js`. Each prompt looks like this:
 ```
 
 `tier` is one of the keys on the left of `KSS_TIERS` in `js/config.js`: `plankton` 10 · `too_clever` 15 ·
-`schoolar` 30 · `rare` 60 · `deep_cut` 85 · `one_in_a_krillion` 100. The keys are internal labels only. To rename
+`schooler` 30 · `rare` 60 · `deep_cut` 85 · `one_in_a_krillion` 100. The keys are internal labels only. To rename
 a tier or change its colour, edit just its `name` and `color` there and everything on screen follows.
 If you rename a key, change it in `KSS_TIER_ORDER` and in `questions.js` too. The host page shows a red
 box listing any answer whose tier key doesn't exist.
