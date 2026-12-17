@@ -34,7 +34,15 @@ window.KSS_CONFIG = {
   //   messagingSenderId: "...",
   //   appId: "..."
   // },
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyAGlEcQFezR0bFlpI_lospa8-yRoMmuojE",
+    authDomain: "kss-krillion.firebaseapp.com",
+    databaseURL: "https://kss-krillion-default-rtdb.firebaseio.com",
+    projectId: "kss-krillion",
+    storageBucket: "kss-krillion.firebasestorage.app",
+    messagingSenderId: "887788161196",
+    appId: "1:887788161196:web:b67770dee7bece8ae73709",
+  },
 };
 
 // Rarity tiers. Answers in questions.js use the key on the left.
