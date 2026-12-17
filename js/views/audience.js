@@ -211,10 +211,11 @@ window.KSSViews.audience = async function () {
         <p>You placed <b>#${reveal.rank}</b> of ${reveal.of} with ${total()} points.</p>
         <p class="muted">Winner: <b class="gold">${esc(reveal.winner)}</b> · ${reveal.winnerScore} points</p></div>`;
       document.body.appendChild(resultEl);
+      KSSUI.wipeIn(resultEl);
     }
   }
   function hideResultScreen() {
-    if (resultEl) { resultEl.remove(); resultEl = null; }
+    if (resultEl) { KSSUI.wipeOut(resultEl); resultEl = null; }
     resultKey = null;
   }
 

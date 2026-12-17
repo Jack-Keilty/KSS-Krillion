@@ -73,9 +73,35 @@ window.KSSUI = {
   // The intro the host plays from the lobby: title, the matchup, the rules and the tiers, then
   // "get ready". About 8.5 seconds, then it fades out to show the game screen underneath.
   // o = { eyebrow, title, p1, p2, total, secs, me: "p1" | "p2" | undefined }
+  // Bubble wipe: a wall of bubbles rises up the screen; fn runs at the moment the screen is
+  // covered, so whatever it shows or hides swaps out of sight. Wipes that overlap share one.
+  wipe(fn) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fn && fn(); return; }
+    const W = this._wipe;
+    if (W && !W.covered) { if (fn) W.fns.push(fn); return; }
+    const el = document.createElement("div");
+    el.className = "bwipe";
+    el.setAttribute("aria-hidden", "true");
+    let html = '<div class="bw-foam"></div>';
+    for (let i = 0; i < 70; i++) {
+      const s = 14 + Math.random() ** 2 * 120;
+      html += `<i style="left:${(Math.random() * 104 - 2).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;` +
+        `--d:${(Math.random() * 0.5).toFixed(2)}s;--t:${(1 + Math.random() * 0.6).toFixed(2)}s;--x:${((Math.random() - 0.5) * 60).toFixed(0)}px"></i>`;
+    }
+    el.innerHTML = html;
+    document.body.appendChild(el);
+    const w = { fns: fn ? [fn] : [], covered: false };
+    this._wipe = w;
+    setTimeout(() => { w.covered = true; w.fns.forEach((f) => f()); }, 800);   // mid-hold of the cover
+    setTimeout(() => { el.remove(); if (this._wipe === w) this._wipe = null; }, 1900);
+  },
+  // show an element behind a wipe, or take it away behind one
+  wipeIn(el) { el.style.visibility = "hidden"; this.wipe(() => { el.style.visibility = ""; }); return el; },
+  wipeOut(el) { if (el) this.wipe(() => el.remove()); },
+
   INTRO_MS: 8600,
   intro(o) {
-    this.introStop();
+    this.introStop(true);
     const esc = this.esc, cfg = window.KSS_CONFIG || {};
     const order = window.KSS_TIER_ORDER || Object.keys(window.KSS_TIERS || {});
     const tiers = order.map((k, i) => {
@@ -99,11 +125,14 @@ window.KSSUI = {
       el.appendChild(b);
     }
     document.body.appendChild(el);
+    this.wipeIn(el);
     this._intro = el;
-    this._introT = setTimeout(() => this.introStop(), this.INTRO_MS);
+    this._introT = setTimeout(() => this.introStop(), this.INTRO_MS - 500);
   },
-  introStop() {
+  introStop(instant) {
     clearTimeout(this._introT);
-    if (this._intro) { this._intro.remove(); this._intro = null; }
+    if (!this._intro) return;
+    if (instant) this._intro.remove(); else this.wipeOut(this._intro);
+    this._intro = null;
   },
 };

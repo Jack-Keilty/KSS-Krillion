@@ -193,6 +193,6 @@ window.KSSAudFx = {
       el.appendChild(c);
     }
     parent.appendChild(el);
-    return el;
+    return KSSUI.wipeIn(el);
   },
 };

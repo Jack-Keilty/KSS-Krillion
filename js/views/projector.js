@@ -217,9 +217,10 @@ window.KSSViews.projector = async function () {
         <div class="aud-qr-link" id="audLink"></div>
       </div>`;
       $("stage").appendChild(qrEl);
+      KSSUI.wipeIn(qrEl);
       qrLink = "";
     }
-    if (!showQr && qrEl) { qrEl.remove(); qrEl = null; }
+    if (!showQr && qrEl) { KSSUI.wipeOut(qrEl); qrEl = null; }
     if (qrEl) {
       if (a.link && a.link !== qrLink) { qrLink = a.link; KSSAudFx.qr($("projQr"), a.link); $("audLink").textContent = a.link.replace(/^https?:\/\//, ""); }
       const max = a.max || 96, on = Math.min(a.online || 0, max);
@@ -232,7 +233,7 @@ window.KSSViews.projector = async function () {
     const key = a.reveal ? a.reveal.name + ":" + a.reveal.at : null;
     if (key !== winKey) {
       winKey = key;
-      if (winEl) { winEl.remove(); winEl = null; }
+      if (winEl) { KSSUI.wipeOut(winEl); winEl = null; }
       if (a.reveal) winEl = KSSAudFx.win(document.body, `<div class="eyebrow">Audience champion</div>
         <h1>${KSSUI.esc(a.reveal.name)}</h1>
         <p>${a.reveal.score} points · ${(a.reveal.score * cfg.metersPerPoint).toLocaleString()}m deep</p>`);
