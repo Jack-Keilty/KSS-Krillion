@@ -79,21 +79,70 @@ window.KSSUI = {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fn && fn(); return; }
     const W = this._wipe;
     if (W && !W.covered) { if (fn) W.fns.push(fn); return; }
+    const P = Math.max(3, Math.round(Math.min(innerWidth, innerHeight * 4 / 3) / 200));   // one "pixel" on screen
+    const E = 7 * P;                                                                     // depth of the stepped edges
     const el = document.createElement("div");
     el.className = "bwipe";
     el.setAttribute("aria-hidden", "true");
-    let html = '<div class="bw-foam"></div>';
-    for (let i = 0; i < 70; i++) {
-      const s = 14 + Math.random() ** 2 * 120;
-      html += `<i style="left:${(Math.random() * 104 - 2).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;` +
-        `--d:${(Math.random() * 0.5).toFixed(2)}s;--t:${(1 + Math.random() * 0.6).toFixed(2)}s;--x:${((Math.random() - 0.5) * 60).toFixed(0)}px"></i>`;
+    el.style.setProperty("--e", E + "px");
+    const foam = document.createElement("div");
+    foam.className = "bw-foam";
+    const edge = this._pxEdge(P, E);
+    foam.style.webkitMaskImage = foam.style.maskImage =
+      `url(${edge.top}), linear-gradient(#000, #000), url(${edge.bottom})`;
+    el.appendChild(foam);
+    const sprites = this._pxBubbles();
+    let html = "";
+    for (let i = 0; i < 60; i++) {
+      const k = Math.random() < 0.55 ? 0 : Math.random() < 0.7 ? 1 : 2;   // mostly small, a few big
+      const sz = sprites[k].n * P * (k === 2 && Math.random() < 0.4 ? 2 : 1);
+      html += `<i style="left:${(Math.random() * 104 - 2).toFixed(1)}%;width:${sz}px;height:${sz}px;background-image:url(${sprites[k].url});` +
+        `--d:${(Math.random() * 0.5).toFixed(2)}s;--t:${(1 + Math.random() * 0.6).toFixed(2)}s;--x:${Math.round((Math.random() - 0.5) * 12) * P}px"></i>`;
     }
-    el.innerHTML = html;
+    el.insertAdjacentHTML("beforeend", html);
     document.body.appendChild(el);
     const w = { fns: fn ? [fn] : [], covered: false };
     this._wipe = w;
     setTimeout(() => { w.covered = true; w.fns.forEach((f) => f()); }, 800);   // mid-hold of the cover
     setTimeout(() => { el.remove(); if (this._wipe === w) this._wipe = null; }, 1900);
+  },
+  // pixel-art bubbles: a ring, a bright corner glint and a faint fill, drawn tiny and shown blocky
+  _pxBubbles() {
+    if (this._bub) return this._bub;
+    const make = (n) => {
+      const c = document.createElement("canvas"); c.width = c.height = n;
+      const g = c.getContext("2d"), r = n / 2 - 0.5, m = (n - 1) / 2;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const d = Math.hypot(x - m, y - m);
+        if (d > r + 0.35) continue;
+        g.fillStyle = d > r - 0.75 ? "rgba(214,242,255,0.95)" : "rgba(150,214,245,0.22)";
+        g.fillRect(x, y, 1, 1);
+      }
+      g.fillStyle = "#fff";   // glint, upper left
+      const a = Math.max(1, Math.round(n / 6));
+      g.fillRect(Math.round(m - r / 2), Math.round(m - r / 2), a, a);
+      if (n >= 9) g.fillRect(Math.round(m - r / 2) + a, Math.round(m - r / 2) - 1, 1, 1);
+      return { n, url: c.toDataURL() };
+    };
+    return (this._bub = [make(5), make(9), make(13)]);
+  },
+  // stair-stepped edges for the wipe's water: blocks of P px, heights wander from column to column
+  _pxEdge(P, E) {
+    const key = P + ":" + innerWidth;
+    if (this._edge && this._edge.key === key) return this._edge;
+    const cols = Math.ceil(innerWidth / P) + 1, rows = E / P;
+    const draw = (flip) => {
+      const c = document.createElement("canvas"); c.width = cols * P; c.height = E;
+      const g = c.getContext("2d"); g.fillStyle = "#000";
+      let h = rows / 2;
+      for (let x = 0; x < cols; x += 2) {
+        h = Math.max(1, Math.min(rows, h + Math.round((Math.random() - 0.5) * 3)));
+        const hh = h * P;
+        g.fillRect(x * P, flip ? 0 : E - hh, 2 * P, hh);
+      }
+      return c.toDataURL();
+    };
+    return (this._edge = { key, top: draw(false), bottom: draw(true) });
   },
   // show an element behind a wipe, or take it away behind one
   wipeIn(el) { el.style.visibility = "hidden"; this.wipe(() => { el.style.visibility = ""; }); return el; },
