@@ -113,7 +113,10 @@ window.KSSMatch = (function () {
     const n = norm(input);
     if (!n) return { status: "empty" };
 
-    for (const ans of answers) if (keysOf(ans).includes(n)) return { status: "match", answer: ans };
+    // an exact name or alias wins; if the same alias belongs to two answers, ask for more
+    const exact = answers.filter((ans) => keysOf(ans).includes(n));
+    if (exact.length === 1) return { status: "match", answer: exact[0] };
+    if (exact.length > 1) return { status: "ambiguous" };
 
     // Otherwise the closest answer is suggested. On a tie, the one whose spelling
     // starts most like the input wins. Still tied (a last name two staff share,
