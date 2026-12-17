@@ -1,4 +1,4 @@
-# KSS Deep Dive
+# KSS Krillion
 
 A 1v1 "rarest answer wins" game for the holiday pep rally. Two contestants answer the
 same 7 prompts on school Chromebooks. The projector shows their answers, rarity tiers and
@@ -71,11 +71,11 @@ Open `js/questions.js`. Each prompt looks like this:
 },
 ```
 
-`tier` is one of the keys on the left of `KSS_TIERS` in `js/config.js` (by default `shallows` 10 ·
-`reef` 15 · `openwater` 30 · `twilight` 60 · `midnight` 85 · `abyss` 100). To rename a tier or change
-its colour, edit only its `name` and `color` there: everything on screen follows. If you rename a
-key, change it in `KSS_TIER_ORDER` and in `questions.js` too. The host page shows a red box listing
-any answer whose tier key doesn't exist.
+`tier` is one of the keys on the left of `KSS_TIERS` in `js/config.js`: `shallows` 10 · `reef` 15 ·
+`openwater` 30 · `twilight` 60 · `midnight` 85 · `abyss` 100. The keys are internal labels only. To rename
+a tier or change its colour, edit just its `name` and `color` there and everything on screen follows.
+If you rename a key, change it in `KSS_TIER_ORDER` and in `questions.js` too. The host page shows a red
+box listing any answer whose tier key doesn't exist.
 Capitals, punctuation, accents, "the/a/an" and titles (Mr/Mrs/Ms/Dr/Coach) are ignored when matching.
 For staff, "Ms. Anderson" automatically also accepts "Anderson" and "Mrs Anderson".
 

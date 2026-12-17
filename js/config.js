@@ -2,7 +2,7 @@
 //  GAME SETTINGS — edit these
 // ============================================================
 window.KSS_CONFIG = {
-  title: "KSS Deep Dive",
+  title: "KSS Krillion",
   secondsPerPrompt: 40,
   promptsPerGame: 7,
   metersPerPoint: 10,
@@ -35,11 +35,11 @@ window.KSS_CONFIG = {
 
 // Rarity tiers. Answers in questions.js use the key on the left.
 window.KSS_TIERS = {
-  shallows:  { name: "Shallows",      points: 10,  color: "#94a3b8" },
-  reef:      { name: "Reef",          points: 15,  color: "#14b8a6" },
-  openwater: { name: "Open Water",    points: 30,  color: "#3b82f6" },
-  twilight:  { name: "Twilight Zone", points: 60,  color: "#a855f7" },
-  midnight:  { name: "Midnight Zone", points: 85,  color: "#f97316" },
-  abyss:     { name: "The Abyss",     points: 100, color: "#eab308" },
+  shallows:  { name: "Plankton",      points: 10,  color: "#93a2c1" },
+  reef:      { name: "Too Clever",          points: 15,  color: "#e4a266" },
+  openwater: { name: "Schoolar",    points: 30,  color: "#7be0fb" },
+  twilight:  { name: "Rare", points: 60,  color: "#ec5f59" },
+  midnight:  { name: "Deep Cut", points: 85,  color: "#987cf7" },
+  abyss:     { name: "One in a Krillion",     points: 100, color: "#f8d377" },
 };
 window.KSS_TIER_ORDER = ["shallows", "reef", "openwater", "twilight", "midnight", "abyss"];

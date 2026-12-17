@@ -121,6 +121,8 @@ window.KSSViews.projector = async function () {
       banner.style.left = lanePct(p) + "%";
       banner.style.color = color;
       banner.textContent = t.name.toUpperCase() + "!";
+      // shrink long tier names so the banner stays inside this player's half of the screen
+      banner.style.fontSize = `min(${top ? 4.4 : 3.4}rem, ${(64 / (t.name.length + 1)).toFixed(2)}vw)`;
       fxLayer.appendChild(banner);
       setTimeout(() => banner.remove(), 2600);
 
