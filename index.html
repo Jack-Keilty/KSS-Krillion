@@ -14,6 +14,8 @@ document.write('<link rel="stylesheet" href="css/style.css?v=' + KSS_V + '">');
 <body>
 <div class="deep-bg" aria-hidden="true"><div class="deep-rays"></div></div>
 <div class="vignette" aria-hidden="true"></div>
+<!-- CRT look over the whole page: scanlines, RGB stripes and a curved-glass shadow, strongest at the edges -->
+<div class="crt" aria-hidden="true"><div class="crt-lines"></div><div class="crt-rgb"></div><div class="crt-glass"></div></div>
 <!-- One page for everyone. ?role=host | projector | player1 | player2 picks the view.
      Each view loads only the code it needs: the player view never loads questions.js. -->
 <div id="app">

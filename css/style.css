@@ -331,3 +331,22 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 .bubbles { z-index: 0; }
 .bubbles span { border: 0; border-radius: 50%; filter: blur(1.5px);
   background: radial-gradient(circle at 35% 35%, rgba(200, 240, 255, 0.55), rgba(120, 200, 255, 0.12) 60%, transparent 70%); }
+
+/* ---------- CRT overlay: one layer over the whole page, never on single elements ---------- */
+.crt { position: fixed; inset: 0; z-index: 100; pointer-events: none; animation: crt-flicker 6s steps(1) infinite; }
+.crt > div { position: absolute; inset: 0; }
+/* edge mask: faint in the middle, strong towards the edges and corners */
+.crt-lines, .crt-rgb {
+  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, rgba(0, 0, 0, 0.3) 45%, #000 100%);
+  mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, rgba(0, 0, 0, 0.3) 45%, #000 100%); }
+.crt-lines { background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px); }
+.crt-rgb { opacity: 0.5;
+  background: repeating-linear-gradient(90deg, rgba(255, 40, 60, 0.07) 0 1px, rgba(40, 255, 120, 0.05) 1px 2px, rgba(60, 110, 255, 0.07) 2px 3px); }
+/* curved glass: darker, slightly rounded corners and a soft sheen at the top */
+.crt-glass {
+  background: radial-gradient(ellipse 120% 110% at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.22) 84%, rgba(0, 0, 0, 0.55) 100%),
+              linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 18%);
+  box-shadow: inset 0 0 60px 12px rgba(0, 0, 0, 0.4), inset 0 0 4px 2px rgba(0, 0, 0, 0.8), 0 0 0 40px #000;   /* last one blacks out the rounded corners */
+  border-radius: 22px / 18px; }
+@keyframes crt-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.96; } 48% { opacity: 1; } 81% { opacity: 0.97; } 82% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .crt { animation: none; } }

@@ -65,7 +65,9 @@ scales to fit the screen: each player's lane scrolls its ocean and depth gauge a
 grabber arms. The lane ocean is painted in code in a soft style (`KSSSea.paint` in `js/lane.js`): a
 smooth gradient that darkens with depth, light rays, dark rock, kelp and coral silhouettes on the
 trench walls, and drifting specks. Only the sky and ship at the surface come from `assets/ocean.png`. Behind everything is a soft deep-sea backdrop
-with a vignette, and the frame is see-through. The Chromebooks use a 1280×720 version of the same
+with a vignette, and the frame is see-through. A subtle CRT effect (scanlines, RGB stripes and
+curved-glass shading, strongest at the edges) sits over the whole page: `.crt` at the end of
+`css/style.css`. The Chromebooks use a 1280×720 version of the same
 style. The artwork is in `assets/` (scaled up 4× with crisp pixels), and the font is VT323 by Peter
 Hull (SIL Open Font License) in `css/fonts/`.
 
