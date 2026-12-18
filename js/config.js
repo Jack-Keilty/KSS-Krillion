@@ -3,7 +3,7 @@
 // ============================================================
 window.KSS_CONFIG = {
   title: "KSS Krillion",
-  secondsPerPrompt: 40,
+  secondsPerPrompt: 30,
   promptsPerGame: 7,
   metersPerPoint: 10,
 

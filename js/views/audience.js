@@ -32,6 +32,7 @@ window.KSSViews.audience = async function () {
   save();
 
   let reveal = null, conn = "connecting", pending = null, advanceT = null, lastSent = "";
+  let open = false, waiting = false;   // open: the stage game has started; waiting: named, held until it does
   const total = () => me.answers.reduce((t, a) => t + ((a && a.points) || 0), 0);
 
   // ---------- talking to the Audience Host ----------
@@ -58,6 +59,8 @@ window.KSSViews.audience = async function () {
       }
       if (!me.epoch && m.epoch) { me.epoch = m.epoch; save(); }
       if (m.removed !== me.removed) { me.removed = !!m.removed; save(); }
+      const o = m.open !== false;
+      if (o !== open) { open = o; if (open && waiting) countdown(); }
       const r = JSON.stringify(m.reveal || null);
       if (r !== JSON.stringify(reveal)) { reveal = m.reveal || null; render(); }
       else if (me.removed) render();
@@ -85,11 +88,22 @@ window.KSSViews.audience = async function () {
     if (!name) { $("nameIn").focus(); return; }
     me.name = name; save(); report(true);
     $("who").textContent = name;
-    countdown();
+    if (open) countdown(); else hold();
   };
+  // named but the stage game hasn't started: wait on a "get ready" screen
+  function hold() {
+    waiting = true;
+    if (document.activeElement) document.activeElement.blur();
+    $("nameScreen").classList.add("hidden");
+    const el = $("count3");
+    el.classList.remove("hidden");
+    el.innerHTML = `<div class="aud-hold px-panel"><div class="big">🌊</div><h1>You're in, ${esc(me.name)}!</h1>
+      <p>Your dive starts when the contestants start prompt 1 on stage.</p><p class="muted dots">Waiting for the stage game</p></div>`;
+  }
   if (me.name) $("nameIn").value = me.name;
 
   function countdown() {
+    waiting = false;
     $("nameScreen").classList.add("hidden");
     const el = $("count3");
     el.classList.remove("hidden");

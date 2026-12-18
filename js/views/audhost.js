@@ -44,7 +44,7 @@ window.KSSAudPanel = async function (db) {
 
   // what each phone is told: the game's id, whether it was removed, and its result once revealed
   function stateFor(id) {
-    const m = { t: "state", epoch: S.epoch, removed: S.removed.includes(id), reveal: null };
+    const m = { t: "state", epoch: S.epoch, removed: S.removed.includes(id), reveal: null, open: stageOpen };
     if (S.reveal && S.players[id]) {
       const list = ranked(), rank = list.findIndex((p) => p.id === id) + 1;
       m.reveal = { win: id === S.reveal.id, rank, of: list.length, winner: S.reveal.name, winnerScore: S.reveal.score };
@@ -52,6 +52,8 @@ window.KSSAudPanel = async function (db) {
     return m;
   }
   const tellAll = () => Object.keys(seen).forEach((id) => net.send(id, stateFor(id)));
+  // phones can't start their own game until the stage game has started prompt 1
+  let stageOpen = false;
 
   // ---------- messages from phones ----------
   function onMsg(id, m) {
@@ -75,6 +77,10 @@ window.KSSAudPanel = async function (db) {
   const net = await KSSAud.host(onMsg, (state, msg) => {
     $("audDot").classList.toggle("on", state === "online");
     $("audMsg").textContent = msg;
+  });
+  db.on("game", (g) => {
+    const o = !!g && !!g.phase && g.phase !== "lobby";
+    if (o !== stageOpen) { stageOpen = o; tellAll(); }
   });
 
   // ---------- buttons ----------

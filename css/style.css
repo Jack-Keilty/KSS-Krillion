@@ -670,3 +670,9 @@ html:has(.aud), body:has(.aud) { overscroll-behavior: none; }  /* no pull-to-ref
 .tierbox, .lane .dtag { filter: drop-shadow(0 0 0 var(--ink-dark)) drop-shadow(3px 0 0 var(--ink-dark)) drop-shadow(-3px 0 0 var(--ink-dark))
   drop-shadow(0 3px 0 var(--ink-dark)) drop-shadow(0 -3px 0 var(--ink-dark)) drop-shadow(5px 6px 0 rgba(0, 0, 0, 0.4)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
 .feedback .fb { filter: drop-shadow(4px 5px 0 rgba(0, 0, 0, 0.4)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45)); }
+
+/* audience: named and waiting for the stage game to start */
+.aud-hold { width: 420px; padding: 26px 24px 28px; text-align: center; font-size: 26px; line-height: 1.15; }
+.aud-hold .big { font-size: 64px; }
+.aud-hold h1 { font-weight: 400; color: var(--gold); margin: 8px 0 12px; overflow-wrap: anywhere; }
+.aud-hold p { margin: 8px 0; }

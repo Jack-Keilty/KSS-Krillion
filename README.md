@@ -28,7 +28,7 @@ answers are checked there.
 ## How a game runs
 
 1. Open the host page, type both names and click **Save names**. The green dots show the Chromebooks are connected.
-2. Click **Start prompt 1**. Both players get 40 seconds.
+2. Click **Start prompt 1**. Both players get 30 seconds.
 3. A player types an answer and presses **Dive** or Enter:
    - On the list: locked in.
    - Close spelling ("rudolf"): the box shows **"rudolf" → "Rudolph"**. Dive or Enter again confirms, or they can edit it.
