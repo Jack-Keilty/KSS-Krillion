@@ -413,7 +413,7 @@ window.KSS_QUESTIONS = [
     ],
   },
   {
-    prompt: "Name a high school in Kingston, Ontario that has operated within the past 15 years",
+    prompt: "Name a Kingston high school which has operated in the past 15 years",
     answers: [
       // Plankton
       { answer: "Frontenac Secondary School", tier: "plankton", also: ["Frontenac", "Frontenac SS", "FSS", "Frontenac High School"] },
