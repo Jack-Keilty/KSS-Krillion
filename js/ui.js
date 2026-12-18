@@ -73,11 +73,15 @@ window.KSSUI = {
   // The intro the host plays from the lobby: title, the matchup, the rules and the tiers, then
   // "get ready". About 8.5 seconds, then it fades out to show the game screen underneath.
   // o = { eyebrow, title, p1, p2, total, secs, me: "p1" | "p2" | undefined }
+  // gentler, still effects only if the device asks for reduced motion AND the config respects it
+  calm() {
+    return !!KSS_CONFIG.respectReducedMotion && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  },
   // Bubble wipe: a wall of bubbles rises up the screen; fn runs at the moment the screen is
   // covered, so whatever it shows or hides swaps out of sight. Wipes that overlap share one.
   wipe(fn) {
     // reduced motion (some Chromebooks report it): a gentle fade with still bubbles, no rising
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = this.calm();
     const W = this._wipe;
     if (W && !W.covered) { if (fn) W.fns.push(fn); return; }
     const P = Math.max(3, Math.round(Math.min(innerWidth, innerHeight * 4 / 3) / 200));   // one "pixel" on screen
@@ -153,7 +157,8 @@ window.KSSUI = {
     const rows = [
       ["Browser", chrome ? "Chrome " + chrome : /Safari/.test(ua) ? "Safari" : "other"],
       ["ChromeOS", /CrOS/.test(ua) ? "yes" : "no"],
-      ["Reduce motion", matchMedia("(prefers-reduced-motion: reduce)").matches ? "ON (gentle fade)" : "off"],
+      ["Reduce motion", matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? (this.calm() ? "ON (gentle fade)" : "ON, ignored (full motion)") : "off"],
       ["CPU cores", navigator.hardwareConcurrency || "?"],
       ["Mask support", CSS.supports("mask-image", "none") ? "yes" : CSS.supports("-webkit-mask-image", "none") ? "prefixed" : "NO"],
       ["Screen", innerWidth + "×" + innerHeight],
@@ -211,3 +216,6 @@ window.KSSUI = {
     this._intro = null;
   },
 };
+
+// html.rm switches the CSS to its gentle versions (see KSSUI.calm)
+document.documentElement.classList.toggle("rm", KSSUI.calm());

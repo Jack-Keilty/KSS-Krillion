@@ -7,6 +7,11 @@ window.KSS_CONFIG = {
   promptsPerGame: 7,
   metersPerPoint: 10,
 
+  // The school Chromebooks ask websites for "reduced motion", which would switch off the bubble
+  // transitions and other effects. false = play every animation anyway (best for the show);
+  // true = respect that setting with gentler, still versions.
+  respectReducedMotion: false,
+
   // true  = the projector shows each answer the moment a player locks it in
   // false = the projector shows "Locked in" and reveals answers when time is up
   // (the host can flip this during the game)

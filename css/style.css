@@ -354,7 +354,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
   box-shadow: inset 0 0 60px 12px rgba(0, 0, 0, 0.4), inset 0 0 4px 2px rgba(0, 0, 0, 0.8), 0 0 0 40px #000;   /* last one blacks out the rounded corners */
   border-radius: 22px / 18px; }
 @keyframes crt-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.96; } 48% { opacity: 1; } 81% { opacity: 0.97; } 82% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .crt { animation: none; } }
+html.rm .crt { animation: none; }
 
 /* ---------- intro (host presses Play intro): full-screen, plays once, ~8.6 s ---------- */
 .intro { position: fixed; inset: 0; z-index: 90; overflow: hidden; display: grid; place-items: center; color: var(--ink); text-align: center;
@@ -392,7 +392,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 .in-tier b { font-weight: normal; font-size: 4.2vmin; color: var(--tc); white-space: nowrap; }
 .in-tier small { font-size: 2.8vmin; color: var(--muted); }
 .in-go { font-size: 12vmin; color: #fff; text-shadow: 0 0 5vmin rgba(63, 208, 230, 0.8); }
-@media (prefers-reduced-motion: reduce) { .intro > i { display: none; } }
+html.rm .intro > i { display: none; }
 
 /* ---------------- AUDIENCE GAME ---------------- */
 .launch .roles a.wide { grid-column: 1 / -1; background: linear-gradient(90deg, var(--gold), #ffe9a8); }
@@ -499,7 +499,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 @keyframes win-pulse { 50% { transform: scale(1.06); } }
 .aud-confetti { position: absolute; top: -20px; animation: win-fall linear infinite; }
 @keyframes win-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); } }
-@media (prefers-reduced-motion: reduce) { .aud-win-flash { animation: none; } .aud-win-rays, .aud-confetti { animation: none; display: none; } }
+html.rm .aud-win-flash { animation: none; } html.rm .aud-win-rays, html.rm .aud-confetti { animation: none; display: none; }
 
 /* projector: audience QR code screen with a player counter */
 .aud-qr { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center;
@@ -544,7 +544,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
 @keyframes fx-silt { to { transform: translate(var(--dx), var(--dy)) scale(2.2); opacity: 0; } }
 .dtag.land { animation: dtag-land 0.6s cubic-bezier(0.34, 1.7, 0.5, 1); }
 @keyframes dtag-land { 0% { transform: scale(1); } 30% { transform: scale(1.14); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .fx-ring, .fx-silt { display: none; } }
+html.rm .fx-ring, html.rm .fx-silt { display: none; }
 .lane.left .dtag { transform-origin: 0 50%; }
 .lane.right .dtag { transform-origin: 100% 50%; }
 
@@ -572,14 +572,14 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 4px s
   94% { text-shadow: calc(var(--ca) * -0.6) calc(var(--ca) * 0.6) 0 #ff2b55, calc(var(--ca) * 0.6) calc(var(--ca) * -0.6) 0 #1fb6ff, 0 0 0.35em rgba(255, 43, 85, 0.25), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
   97% { text-shadow: calc(var(--ca) * -1.25) calc(var(--ca) * 1.25) 0 #ff2b55, calc(var(--ca) * 1.25) calc(var(--ca) * -1.25) 0 #1fb6ff, 0 0 0.35em rgba(255, 43, 85, 0.25), 0 0.08em 0 rgba(0, 0, 0, 0.55); }
 }
-@media (prefers-reduced-motion: reduce) { .launch h1#title, .splash h1, .in-title, .aud-screen .aud-title { animation: none; } }
+html.rm .launch h1#title, html.rm .splash h1, html.rm .in-title, html.rm .aud-screen .aud-title { animation: none; }
 
 /* ---------- wave through the big headings (letters wrapped by index.html) ----------
    Slow and small: each letter rises about 4% of its height, a little after the one before. */
 .wv-word { display: inline-block; white-space: nowrap; }
 .wv { display: inline-block; animation: wv 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * 0.11s - 28s);   /* runs left to right, already moving on load */ }
 @keyframes wv { 0%, 100% { transform: translateY(0.03em); } 50% { transform: translateY(-0.04em); } }
-@media (prefers-reduced-motion: reduce) { .wv { animation: none; } }
+html.rm .wv { animation: none; }
 
 /* ---------- phones ---------- */
 .aud, .px-fit:has(.aud) { touch-action: manipulation; }   /* no double-tap zoom */
