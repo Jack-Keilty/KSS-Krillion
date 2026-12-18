@@ -255,6 +255,7 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
     document.querySelectorAll("[data-role]").forEach((a) => (a.href = "?role=" + a.dataset.role + extra));
     document.getElementById("picker").classList.remove("hidden");
     KSSUI.bubbles(12);
+    if (params.has("wipetest")) KSSUI.wipeTest();   // ?wipetest: check the bubble wipe on this machine
     return;
   }
 

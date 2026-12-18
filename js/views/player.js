@@ -176,7 +176,7 @@ window.KSSViews.player = async function (P) {
     // the intro, when the host plays it (skipped by a Chromebook that connects later)
     const intro = game && phase === "lobby" ? game.intro || null : null;
     if (phase !== "lobby") KSSUI.introStop();
-    else if (intro && intro !== playedIntro && connState === "connected" && db.now() - intro < 2000)
+    else if (intro && intro !== playedIntro && connState === "connected" && db.now() - intro < 5000)
       KSSUI.intro({ eyebrow: "KSS Winter Sendoff", title: cfg.title, p1: names.p1 || "Player 1", p2: names.p2 || "Player 2",
         total, secs: cfg.secondsPerPrompt, me: P });
     if (connState === "connected" || !intro) playedIntro = intro;

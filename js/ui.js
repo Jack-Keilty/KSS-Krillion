@@ -76,13 +76,14 @@ window.KSSUI = {
   // Bubble wipe: a wall of bubbles rises up the screen; fn runs at the moment the screen is
   // covered, so whatever it shows or hides swaps out of sight. Wipes that overlap share one.
   wipe(fn) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fn && fn(); return; }
+    // reduced motion (some Chromebooks report it): a gentle fade with still bubbles, no rising
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const W = this._wipe;
     if (W && !W.covered) { if (fn) W.fns.push(fn); return; }
     const P = Math.max(3, Math.round(Math.min(innerWidth, innerHeight * 4 / 3) / 200));   // one "pixel" on screen
     const E = 7 * P;                                                                     // depth of the stepped edges
     const el = document.createElement("div");
-    el.className = "bwipe";
+    el.className = "bwipe" + (calm ? " calm" : "");
     el.setAttribute("aria-hidden", "true");
     el.style.setProperty("--e", E + "px");
     const foam = document.createElement("div");
@@ -93,10 +94,12 @@ window.KSSUI = {
     el.appendChild(foam);
     const sprites = this._pxBubbles();
     let html = "";
-    for (let i = 0; i < 60; i++) {
+    // fewer bubbles on slow machines (school Chromebooks usually have 2 to 4 cores)
+    const count = (navigator.hardwareConcurrency || 4) <= 4 ? 32 : 60;
+    for (let i = 0; i < count; i++) {
       const k = Math.random() < 0.55 ? 0 : Math.random() < 0.7 ? 1 : 2;   // mostly small, a few big
       const sz = sprites[k].n * P * (k === 2 && Math.random() < 0.4 ? 2 : 1);
-      html += `<i style="left:${(Math.random() * 104 - 2).toFixed(1)}%;width:${sz}px;height:${sz}px;background-image:url(${sprites[k].url});` +
+      html += `<i style="${calm ? `top:${(Math.random() * 96).toFixed(1)}%;` : ""}left:${(Math.random() * 104 - 2).toFixed(1)}%;width:${sz}px;height:${sz}px;background-image:url(${sprites[k].url});` +
         `--d:${(Math.random() * 0.5).toFixed(2)}s;--t:${(1 + Math.random() * 0.6).toFixed(2)}s;--x:${Math.round((Math.random() - 0.5) * 12) * P}px"></i>`;
     }
     el.insertAdjacentHTML("beforeend", html);
@@ -143,6 +146,29 @@ window.KSSUI = {
       return c.toDataURL();
     };
     return (this._edge = { key, top: draw(false), bottom: draw(true) });
+  },
+  // ?wipetest on the role picker: what this browser reports, and a button that plays the wipe
+  wipeTest() {
+    const ua = navigator.userAgent, chrome = (ua.match(/Chrom(e|ium)\/(\d+)/) || [])[2];
+    const rows = [
+      ["Browser", chrome ? "Chrome " + chrome : /Safari/.test(ua) ? "Safari" : "other"],
+      ["ChromeOS", /CrOS/.test(ua) ? "yes" : "no"],
+      ["Reduce motion", matchMedia("(prefers-reduced-motion: reduce)").matches ? "ON (gentle fade)" : "off"],
+      ["CPU cores", navigator.hardwareConcurrency || "?"],
+      ["Mask support", CSS.supports("mask-image", "none") ? "yes" : CSS.supports("-webkit-mask-image", "none") ? "prefixed" : "NO"],
+      ["Screen", innerWidth + "×" + innerHeight],
+    ];
+    const box = document.createElement("div");
+    box.className = "wipetest px-panel";
+    box.innerHTML = "<b>Bubble wipe test</b>" + rows.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join("") +
+      '<button type="button">Play bubble wipe</button><small></small>';
+    const note = box.querySelector("small");
+    box.querySelector("button").onclick = () => {
+      const t0 = performance.now();
+      this.wipe(() => { note.textContent = "Covered after " + Math.round(performance.now() - t0) + " ms (should be about 800)"; });
+      note.textContent = document.querySelector(".bwipe") ? "Playing…" : "No wipe was created";
+    };
+    document.body.appendChild(box);
   },
   // show an element behind a wipe, or take it away behind one
   wipeIn(el) { el.style.visibility = "hidden"; this.wipe(() => { el.style.visibility = ""; }); return el; },

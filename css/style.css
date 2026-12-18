@@ -615,6 +615,11 @@ html:has(.aud), body:has(.aud) { overscroll-behavior: none; }  /* no pull-to-ref
   100% { transform: translate(var(--x), calc(-100vh - 160px)); opacity: 0; }
 }
 
+/* reduced motion: the water fades in and out in place, bubbles sit still */
+.bwipe.calm .bw-foam { top: 0; height: 100%; -webkit-mask-image: none !important; mask-image: none !important; animation: bw-calm 1.7s ease-in-out forwards; }
+.bwipe.calm i { animation: bw-calm 1.7s ease-in-out forwards; }
+@keyframes bw-calm { 0% { opacity: 0; transform: none; } 35%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
 /* ---------- richer pixel outlines ----------
    Each outline is built from hard-edged layers instead of one flat line: a lighter bevel on the
    top-left, a darker one on the bottom-right, a dark outer rim, then a stepped pixel drop shadow
@@ -676,3 +681,10 @@ html:has(.aud), body:has(.aud) { overscroll-behavior: none; }  /* no pull-to-ref
 .aud-hold .big { font-size: 64px; }
 .aud-hold h1 { font-weight: 400; color: var(--gold); margin: 8px 0 12px; overflow-wrap: anywhere; }
 .aud-hold p { margin: 8px 0; }
+
+/* ?wipetest panel on the role picker */
+.wipetest { position: fixed; right: 16px; bottom: 16px; z-index: 150; width: 300px; padding: 14px 16px; font-size: 18px; display: grid; gap: 6px; }
+.wipetest div { display: flex; justify-content: space-between; gap: 12px; }
+.wipetest div span:last-child { color: var(--gold); }
+.wipetest button { margin-top: 6px; font: inherit; padding: 8px; cursor: pointer; }
+.wipetest small { min-height: 1.2em; color: var(--muted); }
