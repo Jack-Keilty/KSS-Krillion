@@ -361,12 +361,12 @@ window.KSS_QUESTIONS = [
       { answer: "Makar Sankranti", tier: "deep_cut", also: ["Sankranti", "Pongal"] },
       { answer: "Burns Night", tier: "deep_cut", also: ["Robert Burns Day", "Burns Supper"] },
       { answer: "Candlemas", tier: "deep_cut" },
-      { answer: "Pi Day", tier: "deep_cut" },
+      { answer: "Pi Day", tier: "one_in_a_krillion" },
       // One in a Krillion
-      { answer: "Bodhi Day", tier: "one_in_a_krillion" },
-      { answer: "Saturnalia", tier: "one_in_a_krillion" },
-      { answer: "Shab-e Yalda", tier: "one_in_a_krillion", also: ["Yalda", "Yalda Night", "Shab e Yalda"] },
-      { answer: "Dongzhi", tier: "one_in_a_krillion", also: ["Dongzhi Festival", "Winter Solstice Festival"] },
+      { answer: "Bodhi Day", tier: "deep_cut" },
+      { answer: "Saturnalia", tier: "deep_cut" },
+      { answer: "Shab-e Yalda", tier: "deep_cut", also: ["Yalda", "Yalda Night", "Shab e Yalda"] },
+      { answer: "Dongzhi", tier: "deep_cut", also: ["Dongzhi Festival", "Winter Solstice Festival"] },
     ],
   },
   {
