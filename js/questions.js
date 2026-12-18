@@ -370,20 +370,33 @@ window.KSS_QUESTIONS = [
     ],
   },
   {
-    prompt: "Name a gift from \"The Twelve Days of Christmas\"",
+    prompt: "Name a high school in Kingston, Ontario",
     answers: [
-      { answer: "A partridge in a pear tree", tier: "plankton", also: ["Partridge", "Pear tree"] },
-      { answer: "Five golden rings",   tier: "too_clever",      also: ["Golden rings", "Gold rings"] },
-      { answer: "Two turtle doves",    tier: "too_clever",      also: ["Turtle doves", "Turtle dove"] },
-      { answer: "Three French hens",   tier: "schooler", also: ["French hens"] },
-      { answer: "Four calling birds",  tier: "rare",  also: ["Calling birds", "Colly birds"] },
-      { answer: "Six geese a-laying",  tier: "rare",  also: ["Geese a laying", "Geese"] },
-      { answer: "Twelve drummers drumming", tier: "rare", also: ["Drummers drumming", "Drummers"] },
-      { answer: "Seven swans a-swimming", tier: "deep_cut", also: ["Swans a swimming", "Swans"] },
-      { answer: "Eight maids a-milking",  tier: "deep_cut", also: ["Maids a milking", "Maids"] },
-      { answer: "Nine ladies dancing",    tier: "one_in_a_krillion",    also: ["Ladies dancing", "Ladies"] },
-      { answer: "Ten lords a-leaping",    tier: "one_in_a_krillion",    also: ["Lords a leaping", "Lords"] },
-      { answer: "Eleven pipers piping",   tier: "one_in_a_krillion",    also: ["Pipers piping", "Pipers"] },
+      // Plankton
+      { answer: "Frontenac Secondary School", tier: "plankton", also: ["Frontenac", "Frontenac SS", "FSS", "Frontenac High School"] },
+      { answer: "Holy Cross", tier: "plankton", also: ["Holy Cross Catholic Secondary School", "Holy Cross Secondary School", "Holy Cross High School", "HCSS"] },
+      { answer: "Regiopolis-Notre Dame", tier: "plankton", also: ["Regiopolis", "Regi", "Regiopolis Notre Dame", "Notre Dame", "RND", "Regiopolis-Notre Dame Catholic High School"] },
+      { answer: "LCVI", tier: "plankton", also: ["Loyalist", "Loyalist Collegiate", "Loyalist Collegiate Vocational Institute", "Loyalist Collegiate and Vocational Institute", "LC"] },
+      // Too Clever
+      { answer: "Kingston Secondary School", tier: "too_clever", also: ["KSS", "Kingston Secondary", "Kingston SS"] },
+      { answer: "Leahurst College", tier: "too_clever", also: ["Leahurst", "Leahurst College High School"] },
+      // Schooler
+      { answer: "Bayridge Secondary School", tier: "schooler", also: ["Bayridge", "Bayridge SS", "BSS"] },
+      { answer: "La Salle Secondary School", tier: "schooler", also: ["La Salle", "LaSalle", "La Salle SS", "LaSalle Secondary School"] },
+      { answer: "KCVI", tier: "schooler", also: ["KC", "Kingston Collegiate", "Kingston Collegiate Vocational Institute", "Kingston Collegiate and Vocational Institute"] },
+      // Rare
+      { answer: "Module Vanier", tier: "rare", also: ["Vanier", "Module Vanier School"] },
+      { answer: "Sydenham High School", tier: "rare", also: ["Sydenham", "Sydenham HS", "SHS"] },
+      { answer: "Ernestown Secondary School", tier: "rare", also: ["Ernestown", "Ernestown SS", "ESS"] },
+      { answer: "Napanee District Secondary School", tier: "rare", also: ["Napanee", "NDSS", "Napanee District", "Napanee Secondary School"] },
+      // Deep Cut
+      { answer: "Marie-Rivier", tier: "deep_cut", also: ["Sainte-Marie-Rivier", "Marie Rivier", "Ecole secondaire catholique Marie-Rivier", "Ecole Marie-Rivier"] },
+      { answer: "Mille-Îles", tier: "deep_cut", also: ["Mille-Iles", "Mille Iles", "Ecole secondaire publique Mille-Iles", "Ecole Mille-Iles", "Thousand Islands"] },
+      { answer: "Gananoque Secondary School", tier: "deep_cut", also: ["Gananoque", "GSS", "Gan"] },
+      { answer: "Granite Ridge", tier: "deep_cut", also: ["Granite Ridge Education Centre", "GREC", "Sharbot Lake"] },
+      { answer: "Kingston Christian School", tier: "deep_cut", also: ["Kingston Christian", "KCS"] },
+      // One in a Krillion
+      { answer: "QECVI", tier: "one_in_a_krillion", also: ["QE", "Queen Elizabeth", "Queen Elizabeth Collegiate", "Queen Elizabeth Collegiate Vocational Institute", "Queen Elizabeth Collegiate and Vocational Institute", "QECVI High School"] },
     ],
   },
   {
