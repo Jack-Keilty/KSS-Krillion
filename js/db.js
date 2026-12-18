@@ -172,6 +172,7 @@
       const s = document.createElement("script");
       // local files get the page's ?v= so the newest copy loads (see index.html)
       s.src = /^https?:/.test(src) || !window.KSS_V ? src : src + "?v=" + window.KSS_V;
+      s.async = false;   // download alongside others, but still run in the order asked
       s.onload = res;
       s.onerror = () => { s.remove(); rej(new Error("Could not load " + src)); };
       document.head.appendChild(s);
@@ -199,11 +200,15 @@
   window.KSS_SYNC = forceLocal ? "local" : cfg.sync;
   window.kssLoadScript = loadScript;
   // Connect for one role: "host" | "projector" | "p1" | "p2"
-  window.kssLoadFirebase = async () => {
-    if (window.firebase && firebase.database) return;
+  // both Firebase files download at once (they still run in order); asked twice, it loads once
+  let fbLoading = null;
+  window.kssLoadFirebase = () => {
+    if (window.firebase && firebase.database) return Promise.resolve();
     const v = "10.12.2";
-    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
-    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`);
+    return (fbLoading = fbLoading || Promise.all([
+      loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`),
+      loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`),
+    ]).catch((e) => { fbLoading = null; throw e; }));
   };
   window.kssConnect = async (role) => {
     if (!forceLocal && cfg.sync === "firebase" && cfg.firebase) {

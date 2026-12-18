@@ -212,3 +212,15 @@ https://jack-keilty.github.io/KSS-Krillion/. Every push to `main` updates the si
   player link. Both should show green "connected" on the host page. This is the most important test.
 - Play one full practice game.
 - On show day, open the host page **once only**. A second host tab blocks the room ("Room is busy").
+
+### Slow Wi-Fi (the gym)
+
+Every device keeps a copy of the game after it opens it once (see `sw.js`). A reload then loads instantly
+from that copy whenever the Wi-Fi takes longer than about 2.5 seconds to answer, and the live game still
+connects through Firebase as normal.
+
+- **Open the game once on every device on good Wi-Fi beforehand**: your computer, both Chromebooks, and the
+  projector. After an update, open it once more on each so they keep the newest copy.
+- If the Wi-Fi drops for a moment, leave the pages open: Firebase reconnects by itself and sends anything
+  that was waiting.
+- Audience phones only send something when their score changes, so a full gym stays light.

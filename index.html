@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
 <title>KSS Krillion</title>
+<!-- open the connections early: Firebase's library and database -->
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="preconnect" href="https://kss-krillion-default-rtdb.firebaseio.com">
 <script>
 // GitHub Pages lets browsers reuse old copies of files for up to 10 minutes, so an update could
 // seem not to show up. Adding a unique ?v= makes every page load fetch the newest files.
@@ -250,6 +253,10 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   const role = ROLES[params.get("role")];
   const title = KSS_CONFIG.title;
 
+  // keep the game's files on this device so reloads work on slow or no Wi-Fi (see sw.js)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+
   if (!role) {
     document.getElementById("title").textContent = title;
     document.querySelectorAll("[data-role]").forEach((a) => (a.href = "?role=" + a.dataset.role + extra));
@@ -264,7 +271,9 @@ document.write(["js/config.js", "js/ui.js", "js/db.js"]
   const app = document.getElementById("app");
   app.innerHTML = "";
   app.appendChild(document.getElementById(role.tpl).content.cloneNode(true));
-  for (const s of role.scripts) await kssLoadScript(s);
+  // start the Firebase library now, alongside the game's own files (all download at once)
+  if (window.KSS_SYNC === "firebase") window.kssLoadFirebase().catch(() => {});
+  await Promise.all(role.scripts.map(kssLoadScript));
   KSSViews[role.view](role.arg);
 })();
 </script>
