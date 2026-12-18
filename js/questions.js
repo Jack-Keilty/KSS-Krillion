@@ -222,6 +222,49 @@ window.KSS_QUESTIONS = [
     ],
   },
   {
+    prompt: "Name a winter activity",
+    answers: [
+      // Plankton
+      { answer: "Skating", tier: "plankton", also: ["Ice skating", "Skate", "Figure skating", "Going skating"] },
+      { answer: "Skiing", tier: "plankton", also: ["Ski", "Downhill skiing", "Alpine skiing", "Going skiing"] },
+      { answer: "Snowball fight", tier: "plankton", also: ["Snowball fights", "Snowballs", "Throwing snowballs"] },
+      { answer: "Building a snowman", tier: "plankton", also: ["Snowman", "Snowmen", "Making a snowman", "Build a snowman"] },
+      { answer: "Sledding", tier: "plankton", also: ["Sled", "Sledging", "Tobogganing", "Toboggan", "Sliding", "Tobogan"] },
+      // Too Clever
+      { answer: "Shovelling snow", tier: "too_clever", also: ["Shoveling", "Shovelling", "Shoveling snow", "Shovel", "Snow shovelling"] },
+      { answer: "Hot chocolate", tier: "too_clever", also: ["Drinking hot chocolate", "Hot cocoa", "Cocoa"] },
+      { answer: "Staying inside", tier: "too_clever", also: ["Staying in", "Sleeping", "Hibernating", "Netflix", "Watching movies"] },
+      // Schooler
+      { answer: "Snowboarding", tier: "schooler", also: ["Snowboard", "Boarding"] },
+      { answer: "Hockey", tier: "schooler", also: ["Ice hockey", "Pond hockey", "Shinny"] },
+      { answer: "Snow angels", tier: "schooler", also: ["Snow angel", "Making snow angels"] },
+      { answer: "Building a snow fort", tier: "schooler", also: ["Snow fort", "Fort", "Igloo", "Building an igloo", "Snow castle"] },
+      { answer: "Cross-country skiing", tier: "schooler", also: ["Cross country skiing", "Cross-country ski", "Nordic skiing", "XC skiing"] },
+      { answer: "Baking cookies", tier: "schooler", also: ["Baking", "Cookies", "Gingerbread", "Gingerbread house", "Making a gingerbread house"] },
+      // Rare
+      { answer: "Snowshoeing", tier: "rare", also: ["Snowshoe", "Snowshoes"] },
+      { answer: "Ice fishing", tier: "rare" },
+      { answer: "Snowmobiling", tier: "rare", also: ["Snowmobile", "Ski-doo", "Skidoo", "Sledding on a snowmobile"] },
+      { answer: "Curling", tier: "rare" },
+      { answer: "Catching snowflakes", tier: "rare", also: ["Catching snowflakes on your tongue", "Snowflakes"] },
+      { answer: "Making snow ice cream", tier: "rare", also: ["Snow ice cream", "Maple taffy", "Sugar on snow", "Tire sur la neige"] },
+      { answer: "Knitting", tier: "rare", also: ["Crocheting"] },
+      { answer: "Tubing", tier: "rare", also: ["Snow tubing"] },
+      // Deep Cut
+      { answer: "Polar bear dip", tier: "deep_cut", also: ["Polar bear swim", "Polar plunge", "Polar bear plunge"] },
+      { answer: "Dog sledding", tier: "deep_cut", also: ["Dogsledding", "Mushing", "Dog sled"] },
+      { answer: "Ice sculpting", tier: "deep_cut", also: ["Ice sculptures", "Snow sculpting", "Snow sculptures"] },
+      { answer: "Winter camping", tier: "deep_cut", also: ["Camping"] },
+      { answer: "Skating on the Rideau Canal", tier: "deep_cut", also: ["Rideau Canal", "Skating on the canal", "Canal skating"] },
+      { answer: "Biathlon", tier: "deep_cut" },
+      { answer: "Ice climbing", tier: "deep_cut" },
+      { answer: "Fat biking", tier: "deep_cut", also: ["Fat bike", "Winter biking", "Winter cycling"] },
+      // One in a Krillion
+      { answer: "Skating at Springer Market Square", tier: "one_in_a_krillion", also: ["Springer Market Square", "Market Square", "Market Square skating", "Skating downtown"] },
+      { answer: "Kite skiing", tier: "one_in_a_krillion", also: ["Snowkiting", "Snow kiting", "Ice sailing", "Iceboating"] },
+    ],
+  },
+  {
     prompt: "Name a KSS club",
     // From the 2026–27 KSS Club Directory. Student Council and General Support Council are
     // separate answers on purpose. "Band" alone fits several, so the player is asked for more.
@@ -397,26 +440,6 @@ window.KSS_QUESTIONS = [
       { answer: "Kingston Christian School", tier: "deep_cut", also: ["Kingston Christian", "KCS"] },
       // One in a Krillion
       { answer: "QECVI", tier: "one_in_a_krillion", also: ["QE", "Queen Elizabeth", "Queen Elizabeth Collegiate", "Queen Elizabeth Collegiate Vocational Institute", "Queen Elizabeth Collegiate and Vocational Institute", "QECVI High School"] },
-    ],
-  },
-  {
-    prompt: "Name a Winter Olympic sport",
-    answers: [
-      { answer: "Hockey",            tier: "plankton", also: ["Ice hockey"] },
-      { answer: "Skiing",            tier: "plankton", also: ["Alpine skiing", "Downhill skiing"] },
-      { answer: "Figure skating",    tier: "too_clever" },
-      { answer: "Snowboarding",      tier: "too_clever" },
-      { answer: "Speed skating",     tier: "schooler" },
-      { answer: "Curling",           tier: "schooler" },
-      { answer: "Bobsleigh",         tier: "rare", also: ["Bobsled", "Bobsledding"] },
-      { answer: "Ski jumping",       tier: "rare" },
-      { answer: "Short track",       tier: "rare", also: ["Short track speed skating"] },
-      { answer: "Luge",              tier: "deep_cut" },
-      { answer: "Cross-country skiing", tier: "deep_cut", also: ["Cross country"] },
-      { answer: "Freestyle skiing",  tier: "deep_cut", also: ["Moguls", "Aerials"] },
-      { answer: "Skeleton",          tier: "one_in_a_krillion" },
-      { answer: "Biathlon",          tier: "one_in_a_krillion" },
-      { answer: "Nordic combined",   tier: "one_in_a_krillion" },
     ],
   },
 ];
